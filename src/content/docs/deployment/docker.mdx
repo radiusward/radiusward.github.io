@@ -11,11 +11,11 @@ source: "docs/operations/docker.md"
 One image for every component — members, RADIUS servers, backup and the tools:
 
 ```text
-ghcr.io/radiusward/radiusward-server:0.1.0
+ghcr.io/radiusward/radiusward-server:0.2.0
 ```
 
 It is public, built for amd64 and arm64, runs as a non-root user, and ships with an SBOM and build provenance.
-`docker run --rm ghcr.io/radiusward/radiusward-server:0.1.0 version` prints the version. The subcommands are
+`docker run --rm ghcr.io/radiusward/radiusward-server:0.2.0 version` prints the version. The subcommands are
 `cluster-node`, `server`, `cluster-backup`, `cluster-restore`, `radclient`, `admin`, `probe` and `cluster-tool`.
 
 ## The Compose stack
@@ -25,7 +25,7 @@ RADIUS servers and PostgreSQL as the export destination, on one machine. The [qu
 through it; the short form:
 
 ```bash
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.1.0
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.2.0
 docker compose -f deploy/compose/compose.yaml up -d --wait
 docker compose -f deploy/compose/compose.yaml down -v      # -v deletes the data volumes
 ```
@@ -51,7 +51,7 @@ docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.standard
 
 | Profile | Member | RADIUS server | `/dev/shm` of a member |
 |---|---|---|---|
-| small (default) | 1 GiB, 1 CPU | 384 MiB | 512 MiB |
+| small (default) | 1 GiB, 1 CPU | 512 MiB | 512 MiB |
 | standard | 2 GiB, 2 CPU | 768 MiB | 1 GiB |
 | large | larger still; see `compose.large.yaml` | | |
 
@@ -70,7 +70,8 @@ Measured with the small profile: 2 million sessions stay under 448 MiB of unrecl
   (1 GiB) or it reports not ready; a full disk stops a member.
 - **fsync stays on**: `archive.file.sync.level=2`. Anything lower can lose acknowledged records on power loss —
   measured, not assumed.
-- **Health checks** call `radiusward probe http://127.0.0.1:9090/ready`.
+- **Health checks** read `/ready` with bash (`/dev/tcp`), not with `radiusward probe`: a second JVM in the container
+  every few seconds cost tens of MB, and under heavy load it pushed a RADIUS server over its memory limit.
 - **A RADIUS server reloads its configuration on `SIGHUP`**: `docker kill -s HUP <container>`.
 
 ## PostgreSQL export
@@ -83,6 +84,25 @@ docker compose -f deploy/compose/compose.yaml exec postgres psql -U radiusward r
 docker compose -f deploy/compose/compose.yaml run --rm --entrypoint sh tools -c \
     'radiusward admin sinks --members 172.28.0.10,172.28.0.11,172.28.0.12 --egress-host $(hostname -i)'
 ```
+
+## Kafka export
+
+The Kafka sink is a plug-in, not part of the image. `compose.kafka.yaml` adds a single-node Kafka (KRaft, for trying
+it out: no volume, no replication) and makes the members export to it next to PostgreSQL, from the plug-in unpacked
+into `deploy/compose/plugins`:
+
+```bash
+curl -fsSLO https://github.com/radiusward/radiusward-server/releases/download/v0.2.0/radiusward-sink-kafka-0.2.0-plugin.zip
+unzip radiusward-sink-kafka-0.2.0-plugin.zip -d deploy/compose/plugins
+docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.kafka.yaml up -d --wait
+docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.kafka.yaml exec kafka \
+    /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic radiusward.sessions \
+    --from-beginning --isolation-level read_committed --property print.key=true
+```
+
+The sink creates its topics on first start: the session snapshots on `radiusward.sessions` (compacted), the events on
+`radiusward.events`. Consumers read committed records and keep the newest `version` of each session
+([the sink's settings and rules](https://github.com/radiusward/radiusward-server/blob/main/docs/sinks/kafka.md)).
 
 ## Backup and monitoring
 

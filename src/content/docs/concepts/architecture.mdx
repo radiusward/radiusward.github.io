@@ -69,8 +69,8 @@ purged.
 
 ## The export boundary
 
-Each sink — PostgreSQL, JSON-lines files, forwarding to other RADIUS servers, and Kafka as a plug-in from the release
-after 0.1.0 — gets exactly what the cluster applied, in order, from the committed log. Writes are idempotent (an event is inserted only if absent, a session updated only
+Each sink — PostgreSQL, JSON-lines files, forwarding to other RADIUS servers, and Kafka as a plug-in since 0.2.0
+— gets exactly what the cluster applied, in order, from the committed log. Writes are idempotent (an event is inserted only if absent, a session updated only
 if newer), so an exporter that is replaced can repeat its last batch safely.
 
 <Callout type="note" title="Two boundaries">

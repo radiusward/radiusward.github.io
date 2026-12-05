@@ -12,7 +12,7 @@ load while the leader is killed, members and RADIUS servers are rolled, a volume
 ## Install
 
 ```bash
-helm install radiusward oci://ghcr.io/radiusward/charts/radiusward --version 0.1.0 \
+helm install radiusward oci://ghcr.io/radiusward/charts/radiusward --version 0.2.0 \
     -n radius --create-namespace -f my-values.yaml
 kubectl -n radius get pods -l app.kubernetes.io/instance=radiusward
 kubectl -n radius exec radiusward-node-0 -- radiusward probe http://127.0.0.1:9090/ready
@@ -54,6 +54,29 @@ variables, users files and certificates are mounted from Secrets. Every configur
 | PodDisruptionBudgets | members `maxUnavailable: 1`, RADIUS servers `minAvailable: 1` |
 | NetworkPolicies (optional) | Aeron only between members and RADIUS servers; RADIUS from the networks you list |
 | PodMonitor, PrometheusRule, dashboard ConfigMaps (optional) | the alert rules and the five Grafana dashboards |
+
+## Kafka export
+
+The Kafka sink is a plug-in, not part of the image. With `node.export.kafka.enabled`, an init container copies it from
+`ghcr.io/radiusward/radiusward-sink-kafka` (same version as the chart) into each member's plug-in directory before the
+member starts; the node pulls only the plug-in's ~20 MB layer.
+
+```yaml
+node:
+  export:
+    kafka:
+      enabled: true
+      bootstrapServers: kafka-0.kafka:9092,kafka-1.kafka:9092,kafka-2.kafka:9092
+      mode: sessions+events
+      createTopics: true
+      jaasExistingSecret: kafka-jaas     # key `jaas`: the SASL JAAS line
+      config:
+        kafka.security.protocol: SASL_SSL
+        kafka.sasl.mechanism: SCRAM-SHA-512
+```
+
+It runs next to the PostgreSQL sink when both are enabled
+([the sink's settings and rules](https://github.com/radiusward/radiusward-server/blob/main/docs/sinks/kafka.md)).
 
 ## Two addresses per NAS
 

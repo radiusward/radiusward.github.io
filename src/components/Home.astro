@@ -107,7 +107,7 @@ sessions=10000
 			<div><dt>Your devices</dt><dd><span>access points and switches (802.1X)</span><span>VPN concentrators</span><span>broadband gateways (BNG)</span><span>captive portals</span><span>private LTE/5G Wi‑Fi offload</span></dd></div>
 			<div><dt>Methods</dt><dd><a href="/docs/authentication/choosing-a-method/">EAP‑TLS</a><a href="/docs/authentication/choosing-a-method/">PEAP</a><a href="/docs/authentication/choosing-a-method/">TTLS</a><a href="/docs/authentication/choosing-a-method/">TEAP</a><a href="/docs/authentication/choosing-a-method/">EAP‑pwd</a><a href="/docs/authentication/choosing-a-method/">EAP‑SIM/AKA</a><a href="/docs/authentication/choosing-a-method/">PAP</a><a href="/docs/authentication/choosing-a-method/">CHAP</a><a href="/docs/authentication/choosing-a-method/">MS‑CHAP</a><a href="/docs/authentication/choosing-a-method/">TOTP</a></dd></div>
 			<div><dt>On the wire</dt><dd><span>UDP</span><span>RadSec (TLS)</span><span>DTLS</span><span>TCP</span><span>proxying to other RADIUS servers</span><span>CoA and Disconnect</span></dd></div>
-			<div><dt>Your records go to</dt><dd><a href="/docs/concepts/architecture/#the-export-boundary">PostgreSQL</a><a href="/docs/concepts/architecture/#the-export-boundary">JSON-lines files</a><a href="/docs/concepts/architecture/#the-export-boundary">another RADIUS server</a></dd></div>
+			<div><dt>Your records go to</dt><dd><a href="/docs/concepts/architecture/#the-export-boundary">PostgreSQL</a><a href="/docs/concepts/architecture/#the-export-boundary">JSON-lines files</a><a href="/docs/concepts/architecture/#the-export-boundary">another RADIUS server</a><a href="/docs/deployment/docker/#kafka-export">Kafka (plug-in)</a></dd></div>
 			<div><dt>Runs on</dt><dd><a href="/docs/deployment/docker/">Docker</a><a href="/docs/deployment/kubernetes/">Kubernetes (Helm)</a><span>systemd</span><span>Amazon ECS</span></dd></div>
 		</dl>
 		<p class="more-row"><a href="/product/">All capabilities →</a> <a href="/docs/authentication/choosing-a-method/">Which method fits your clients →</a></p>
@@ -131,7 +131,7 @@ sessions=10000
 			</a>
 		</div>
 		<p class="honest">
-			radiusward is young: a first release, automated tests on every change, and published results — not yet a
+			radiusward is young: early releases, automated tests on every change, and published results — not yet a
 			production track record, device certifications or an independent security audit.{' '}
 			<a href="/docs/reliability/evidence/">What the evidence shows, and what it does not →</a>
 		</p>
