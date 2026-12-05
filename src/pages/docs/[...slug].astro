@@ -20,6 +20,6 @@ const headings =
 		? [...scenarios.map((s) => ({ depth: 2, slug: s.id, text: s.title })), ...own]
 		: own;
 ---
-<Docs slug={entry.id} title={entry.data.title} description={entry.data.description} source={entry.data.source} draft={entry.data.draft} headings={headings}>
+<Docs slug={entry.id} title={entry.data.title} description={entry.data.description} metaTitle={entry.data.metaTitle} metaDescription={entry.data.metaDescription} source={entry.data.source} draft={entry.data.draft} headings={headings}>
 	<Content components={{ Callout, Card, Cards }} />
 </Docs>

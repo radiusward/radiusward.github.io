@@ -1,11 +1,13 @@
 ---
 title: "Test EAP logins"
 description: "Log in from a test the way a laptop, a phone or a SIM device does: PEAP, TTLS, TEAP, EAP-TLS with client certificates from a throwaway CA, EAP-pwd, and EAP-SIM, EAP-AKA and EAP-AKA′ with simulated SIM cards; check reply attributes and the keys an access point gets."
+metaTitle: "Java EAP client: EAP-TLS, PEAP, TTLS, SIM tests"
+metaDescription: "A Java EAP client for tests: PEAP, TTLS, TEAP, EAP-TLS with a throwaway CA, EAP-pwd, EAP-SIM and EAP-AKA with simulated SIM cards, reply attributes, keys."
 source: "client/README.md"
 ---
 
 A NAS only relays EAP; what decides a Wi-Fi or 802.1X login is the conversation between the device and the server.
-`radiusward-client` has the device's side for every method radiusward speaks, so a test runs whole EAP logins against
+`radiusward-client`, a Java RADIUS client with an EAP supplicant, has the device's side for every method radiusward speaks, so a test runs whole EAP logins against
 the embedded server — or against any RADIUS server — and checks how they end.
 
 ## PEAP, TTLS and TEAP with a throwaway CA

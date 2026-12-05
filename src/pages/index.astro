@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import Base from '../layouts/Base.astro';
 import Home from '../components/Home.astro';
-import { REPO } from '../consts';
+import { RELEASE, RELEASE_URL, REPO } from '../consts';
 ---
 <Base
 	title="radiusward — open-source RADIUS server: network logins and usage records that survive a server failure"
+	metaTitle="radiusward — open-source Java RADIUS server with failover"
+	metaDescription="Open-source Java RADIUS server for Wi‑Fi, VPN and subscriber networks: logins against SQL or Active Directory, session records on three servers before the ACK."
 	description="radiusward is an open-source RADIUS server for Wi‑Fi, VPN and subscriber networks: logins against your users file, SQL or Active Directory, and session records stored on three servers before they are confirmed — so a crash never loses or double-counts a record."
 	section="home"
 	jsonld={[
@@ -18,6 +20,17 @@ import { REPO } from '../consts';
 			programmingLanguage: 'Java',
 			license: 'https://www.apache.org/licenses/LICENSE-2.0',
 			url: 'https://radiusward.com/',
+		},
+		{
+			'@type': 'SoftwareApplication',
+			name: 'radiusward',
+			applicationCategory: 'NetworkApplication',
+			operatingSystem: 'Linux, Docker, Kubernetes',
+			softwareVersion: RELEASE.tag.replace(/^v/, ''),
+			license: 'https://www.apache.org/licenses/LICENSE-2.0',
+			url: 'https://radiusward.com/',
+			downloadUrl: RELEASE_URL,
+			offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 		},
 	]}
 >

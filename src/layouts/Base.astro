@@ -9,6 +9,10 @@ import Search from '../components/Search.astro';
 interface Props {
 	title: string;
 	description: string;
+	/** a search-friendly <title> instead of the page title (" · radiusward" is added except on the home page) */
+	metaTitle?: string;
+	/** the description for search results and previews, at most 160 characters */
+	metaDescription?: string;
 	section?: 'home' | 'product' | 'docs' | 'reliability';
 	/** pages kept out of search engines, the sitemap and the site search (404, drafts) */
 	noindex?: boolean;
@@ -17,9 +21,11 @@ interface Props {
 	/** structured data (schema.org) for this page, besides the site-wide WebSite entry */
 	jsonld?: Record<string, unknown>[];
 }
-const { title, description, section, noindex, type = 'website', jsonld = [] } = Astro.props;
+const { title, description, metaTitle, metaDescription, section, noindex, type = 'website', jsonld = [] } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const fullTitle = section === 'home' ? title : `${title} · radiusward`;
+const shown = metaTitle ?? title;
+const fullTitle = section === 'home' ? shown : `${shown} · radiusward`;
+const summary = metaDescription ?? description;
 const image = new URL('/og.png', Astro.site);
 const site = Astro.site!.toString();
 const structured = [
@@ -33,14 +39,16 @@ const structured = [
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{fullTitle}</title>
-		<meta name="description" content={description} />
-		<link rel="canonical" href={canonical} />
+		<meta name="description" content={summary} />
+		{!noindex && <link rel="canonical" href={canonical} />}
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="sitemap" href="/sitemap-index.xml" />
 		<meta name="theme-color" content="#01696f" />
 		<meta property="og:type" content={type} />
 		<meta property="og:title" content={fullTitle} />
-		<meta property="og:description" content={description} />
+		<meta property="og:description" content={summary} />
 		<meta property="og:url" content={canonical} />
 		<meta property="og:site_name" content="radiusward" />
 		<meta property="og:image" content={image} />
@@ -48,6 +56,9 @@ const structured = [
 		<meta property="og:image:height" content="630" />
 		<meta property="og:image:alt" content="radiusward — network logins and usage records that survive a server failure" />
 		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={fullTitle} />
+		<meta name="twitter:description" content={summary} />
+		<meta name="twitter:image" content={image} />
 		<script type="application/ld+json" set:html={JSON.stringify(structured)} />
 		{noindex ? <meta name="robots" content="noindex" /> : <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />}
 		<meta name="tdm-reservation" content="0" />

@@ -9,11 +9,13 @@ interface Props {
 	slug: string;
 	title: string;
 	description: string;
+	metaTitle?: string;
+	metaDescription?: string;
 	source?: string;
 	draft?: boolean;
 	headings: { depth: number; slug: string; text: string }[];
 }
-const { slug, title, description, source, draft, headings } = Astro.props;
+const { slug, title, description, metaTitle, metaDescription, source, draft, headings } = Astro.props;
 const index = DOCS_ORDER.findIndex((d) => d.slug === slug);
 const current = DOCS_ORDER[index];
 const prev = index > 0 ? DOCS_ORDER[index - 1] : undefined;
@@ -24,6 +26,8 @@ const edit = `https://github.com/radiusward/radiusward.github.io/edit/main/src/c
 <Base
 	title={title}
 	description={description}
+	metaTitle={metaTitle}
+	metaDescription={metaDescription}
 	section="docs"
 	type="article"
 	noindex={draft}
