@@ -8,8 +8,11 @@ radiusward separates three jobs that a single RADIUS server process usually does
 keeping the accounting state, and writing it to databases.
 
 <figure class="figure-wide">
-  <a href="/images/architecture.svg" target="_blank" rel="noopener">
+  <a class="theme-light" href="/images/architecture.svg" target="_blank" rel="noopener">
     <img src="/images/architecture.svg" width="1500" height="800" alt="radiusward architecture: NAS send requests to two RADIUS servers; they look users up in identity stores, proxy realms to home servers and send accounting to a three-member Aeron Cluster, whose leader replicates the log and commits it on a majority; an exporter in every member writes the committed log to PostgreSQL, JSON-lines files, RADIUS forwarding and Kafka." />
+  </a>
+  <a class="theme-dark" href="/images/architecture-dark.svg" target="_blank" rel="noopener">
+    <img src="/images/architecture-dark.svg" width="1500" height="800" alt="radiusward architecture: NAS send requests to two RADIUS servers; they look users up in identity stores, proxy realms to home servers and send accounting to a three-member Aeron Cluster, whose leader replicates the log and commits it on a majority; an exporter in every member writes the committed log to PostgreSQL, JSON-lines files, RADIUS forwarding and Kafka." />
   </a>
   <figcaption>Click the diagram to open it full size.</figcaption>
 </figure>

@@ -23,7 +23,7 @@ import { RELEASE, RELEASE_URL, REPO, REPORTS } from '../consts';
 		</p>
 
 		<figure class="terminal" aria-label="The quickstart on a laptop: start the cluster, then kill the leader under load">
-			<div class="bar"><span></span><span></span><span></span><em>the quickstart, on a laptop</em></div>
+			<div class="bar"><span></span><span></span><span></span><em>the quickstart, on a laptop</em><button class="copy-commands" type="button" data-commands="docker compose -f deploy/compose/compose.yaml up -d --wait&#10;deploy/compose/demo-failover.sh">Copy commands</button></div>
 			<pre><code><span class="p">$</span> docker compose -f deploy/compose/compose.yaml up -d --wait
 <span class="o">✔ node-0  node-1  node-2  server-a   server-b   postgres   healthy</span>
 <span class="p">$</span> deploy/compose/demo-failover.sh
@@ -90,15 +90,25 @@ sessions=10000
 	</section>
 
 	<section class="block">
+		<span class="eyebrow">How it works</span>
+		<h2>Two RADIUS servers in front, three cluster members behind them.</h2>
+		<a class="arch" href="/docs/concepts/architecture/" aria-label="The architecture, step by step">
+			<img class="theme-light" src="/images/architecture.svg" width="1500" height="800" alt="radiusward architecture: NAS send requests to two RADIUS servers; they look users up in identity stores and send accounting to a three-member Aeron Cluster, which commits it on a majority; an exporter writes the committed log to PostgreSQL, JSON-lines files, RADIUS forwarding and Kafka." loading="lazy" />
+			<img class="theme-dark" src="/images/architecture-dark.svg" width="1500" height="800" alt="" loading="lazy" />
+		</a>
+		<p class="more-row"><a href="/docs/concepts/architecture/">The architecture, step by step →</a></p>
+	</section>
+
+	<section class="block">
 		<span class="eyebrow">Works with what you have</span>
 		<h2>Your users, your devices, your database.</h2>
 		<dl class="chips">
-			<div><dt>Your users</dt><dd><span>users file</span><span>SQL</span><span>LDAP</span><span>Active Directory</span><span>Active Directory over Netlogon</span></dd></div>
+			<div><dt>Your users</dt><dd><a href="/docs/authentication/choosing-a-method/#identity-stores">users file</a><a href="/docs/authentication/choosing-a-method/#identity-stores">SQL</a><a href="/docs/authentication/choosing-a-method/#identity-stores">LDAP</a><a href="/docs/authentication/choosing-a-method/#identity-stores">Active Directory</a><a href="/docs/authentication/choosing-a-method/#identity-stores">Active Directory over Netlogon</a></dd></div>
 			<div><dt>Your devices</dt><dd><span>access points and switches (802.1X)</span><span>VPN concentrators</span><span>broadband gateways (BNG)</span><span>captive portals</span><span>private LTE/5G Wi‑Fi offload</span></dd></div>
-			<div><dt>Methods</dt><dd><span>EAP‑TLS</span><span>PEAP</span><span>TTLS</span><span>TEAP</span><span>EAP‑pwd</span><span>EAP‑SIM/AKA</span><span>PAP</span><span>CHAP</span><span>MS‑CHAP</span><span>TOTP</span></dd></div>
+			<div><dt>Methods</dt><dd><a href="/docs/authentication/choosing-a-method/">EAP‑TLS</a><a href="/docs/authentication/choosing-a-method/">PEAP</a><a href="/docs/authentication/choosing-a-method/">TTLS</a><a href="/docs/authentication/choosing-a-method/">TEAP</a><a href="/docs/authentication/choosing-a-method/">EAP‑pwd</a><a href="/docs/authentication/choosing-a-method/">EAP‑SIM/AKA</a><a href="/docs/authentication/choosing-a-method/">PAP</a><a href="/docs/authentication/choosing-a-method/">CHAP</a><a href="/docs/authentication/choosing-a-method/">MS‑CHAP</a><a href="/docs/authentication/choosing-a-method/">TOTP</a></dd></div>
 			<div><dt>On the wire</dt><dd><span>UDP</span><span>RadSec (TLS)</span><span>DTLS</span><span>TCP</span><span>proxying to other RADIUS servers</span><span>CoA and Disconnect</span></dd></div>
-			<div><dt>Your records go to</dt><dd><span>PostgreSQL</span><span>JSON-lines files</span><span>another RADIUS server</span></dd></div>
-			<div><dt>Runs on</dt><dd><span>Docker</span><span>Kubernetes (Helm)</span><span>systemd</span><span>Amazon ECS</span></dd></div>
+			<div><dt>Your records go to</dt><dd><a href="/docs/concepts/architecture/#the-export-boundary">PostgreSQL</a><a href="/docs/concepts/architecture/#the-export-boundary">JSON-lines files</a><a href="/docs/concepts/architecture/#the-export-boundary">another RADIUS server</a></dd></div>
+			<div><dt>Runs on</dt><dd><a href="/docs/deployment/docker/">Docker</a><a href="/docs/deployment/kubernetes/">Kubernetes (Helm)</a><span>systemd</span><span>Amazon ECS</span></dd></div>
 		</dl>
 		<p class="more-row"><a href="/product/">All capabilities →</a> <a href="/docs/authentication/choosing-a-method/">Which method fits your clients →</a></p>
 	</section>
@@ -121,8 +131,8 @@ sessions=10000
 			</a>
 		</div>
 		<p class="honest">
-			radiusward is young: a release candidate, automated tests on every change, and published results — not yet a
-			production track record, device certifications or an independent security audit.
+			radiusward is young: a first release, automated tests on every change, and published results — not yet a
+			production track record, device certifications or an independent security audit.{' '}
 			<a href="/docs/reliability/evidence/">What the evidence shows, and what it does not →</a>
 		</p>
 	</section>
@@ -158,12 +168,15 @@ sessions=10000
 	.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1.8rem; }
 	.meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1rem; margin-top: 1.4rem; color: var(--color-text-faint); font-family: var(--font-code); font-size: 0.78rem; }
 	.meta > * + *::before { content: '/'; margin-right: 1rem; }
+	@media (max-width: 40rem) { .meta { flex-direction: column; align-items: center; gap: 0.3rem; } .meta > * + *::before { display: none; } }
 	.meta a { color: var(--color-primary); }
 
-	.terminal { margin: 2.8rem auto 0; max-width: 46rem; text-align: left; border-radius: var(--radius-md); background: var(--color-code-bg); color: var(--color-code-text); box-shadow: var(--shadow); overflow: hidden; }
+	.terminal { margin: 2.8rem auto 0; max-width: 54rem; text-align: left; border-radius: var(--radius-md); background: var(--color-code-bg); color: var(--color-code-text); box-shadow: var(--shadow); overflow: hidden; }
 	.bar { display: flex; align-items: center; gap: 0.45rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid rgb(255 255 255 / 0.1); font-size: 0.75rem; }
 	.bar span { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: rgb(255 255 255 / 0.18); }
 	.bar em { margin-left: 0.5rem; font-style: normal; color: rgb(255 255 255 / 0.55); }
+	.copy-commands { margin-left: auto; white-space: nowrap; padding: 0.15rem 0.6rem; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 999rem; background: none; color: rgb(232 238 234 / 0.8); font: inherit; font-size: 0.72rem; cursor: pointer; }
+	.copy-commands:hover { border-color: #a9d8d3; color: #a9d8d3; }
 	.terminal pre { margin: 0; padding: 1rem 1.2rem 1.2rem; overflow-x: auto; font-family: var(--font-code); font-size: 0.86rem; line-height: 1.65; }
 	.terminal .p { color: var(--color-primary); }
 	.terminal .o { color: rgb(232 238 234 / 0.75); }
@@ -192,7 +205,17 @@ sessions=10000
 	.chips > div { display: grid; grid-template-columns: 11rem 1fr; gap: 0.6rem 1rem; align-items: start; padding-bottom: 0.9rem; border-bottom: 1px solid var(--color-divider); }
 	.chips dt { font-weight: 700; font-size: 0.95rem; padding-top: 0.25rem; }
 	.chips dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-	.chips dd span { padding: 0.2rem 0.65rem; border: 1px solid var(--color-border); border-radius: 999rem; background: var(--color-surface); font-size: 0.88rem; color: var(--color-text-muted); }
+	.chips dd > * { padding: 0.2rem 0.65rem; border-radius: 999rem; font-size: 0.88rem; color: var(--color-text-muted); }
+	.chips dd span { background: var(--color-surface-2); }
+	.chips dd a { border: 1px solid var(--color-border); background: var(--color-surface); }
+	.chips dd a:hover { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-tint); }
+
+	.arch { display: block; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
+	.arch:hover { border-color: var(--color-primary); }
+	.arch img { width: 100%; height: auto; }
+	.arch .theme-dark { display: none; }
+	:global(:root[data-theme='dark']) .arch .theme-light { display: none; }
+	:global(:root[data-theme='dark']) .arch .theme-dark { display: block; }
 
 	.honest { margin-top: 1.4rem; max-width: 80ch; color: var(--color-text-muted); font-size: 0.95rem; }
 	.honest a { color: var(--color-primary); font-weight: 700; }
@@ -207,3 +230,17 @@ sessions=10000
 		.chips > div { grid-template-columns: 1fr; gap: 0.4rem; }
 	}
 </style>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>('.copy-commands').forEach((b) =>
+		b.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(b.dataset.commands ?? '');
+				b.textContent = 'Copied';
+			} catch {
+				b.textContent = 'Select and copy';
+			}
+			setTimeout(() => (b.textContent = 'Copy commands'), 1800);
+		}),
+	);
+</script>

@@ -63,7 +63,7 @@ const paths = [
 		<h1>Everything you need to evaluate, run and operate radiusward.</h1>
 		<p class="intro">
 			Written for the people who run networks. Each page says what it is based on and links to the source in the
-			server repository; press <kbd>⌘K</kbd> to search all of it.
+			server repository; press <button class="kbd" type="button" data-open-search aria-label="Search the documentation (⌘K)">⌘K</button> to search all of it.
 		</p>
 
 		<section class="paths">
@@ -101,7 +101,9 @@ const paths = [
 	.page { padding-top: var(--space-16); }
 	h1 { font-size: var(--text-2xl); max-width: 24ch; letter-spacing: -0.045em; }
 	.intro { margin-top: var(--space-5); max-width: 62ch; color: var(--color-text-muted); }
-	kbd { padding: 0.1em 0.4em; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); font-family: var(--font-code); font-size: 0.85em; }
+	.kbd { cursor: pointer; color: inherit; line-height: inherit; }
+	.kbd:hover { border-color: var(--color-primary); color: var(--color-primary); }
+	kbd, .kbd { padding: 0.1em 0.4em; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); font-family: var(--font-code); font-size: 0.85em; }
 	.paths { margin-top: var(--space-12); }
 	.paths h2, .all { font-size: var(--text-xl); margin-bottom: var(--space-5); }
 	.all { margin-top: var(--space-16); }
