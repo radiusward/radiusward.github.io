@@ -140,7 +140,9 @@ img, svg { display: block; max-width: 100%; }
 .btn-primary:hover { color: var(--color-on-primary); background: var(--color-primary-hover); }
 
 /* ---- documentation text (MDX) ---- */
-.prose .diagram { max-width: 560px; }
+.prose .figure-wide { margin-block: var(--space-6); }
+.prose .figure-wide img { width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: 8px; }
+.prose .figure-wide figcaption { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-text-faint); }
 .prose { min-width: 0; }
 .prose > * + * { margin-top: var(--space-4); }
 .prose h2 { margin-top: var(--space-12); font-size: var(--text-lg); letter-spacing: -0.02em; }

@@ -10,7 +10,7 @@ that nothing acknowledged was lost.
 
 <Callout type="caution" title="A local evaluation, not a production template">
 The stack uses demo secrets and demo users, listens on your machine only, and keeps its data in Docker volumes. Every
-command below was run as written against release `v0.1.0-rc.2`.
+command below was run as written against release `v0.1.0`.
 </Callout>
 
 ## 1. Prerequisites
@@ -25,9 +25,9 @@ command below was run as written against release `v0.1.0-rc.2`.
 ## 2. Get the Compose stack
 
 ```bash
-git clone --depth 1 --branch v0.1.0-rc.2 https://github.com/radiusward/radiusward-server.git
+git clone --depth 1 --branch v0.1.0 https://github.com/radiusward/radiusward-server.git
 cd radiusward-server
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.1.0-rc.2
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.1.0
 ```
 
 `RADIUSWARD_IMAGE` makes Compose pull the released image from GitHub's registry instead of expecting a locally
@@ -61,8 +61,10 @@ your machine's own address get no answer, by design.
 
 ```bash
 alias rad='docker compose -f deploy/compose/compose.yaml run --rm tools'
+start=$(date +%s)   # when the session started, as the NAS stamps it (Event-Timestamp)
 
-rad acct --server server-a:1813 --secret testing123 --status start --session-id s1 --user alice
+rad acct --server server-a:1813 --secret testing123 --status start --session-id s1 --user alice \
+    --attr Event-Timestamp=$start
 rad acct --server server-a:1813 --secret testing123 --status interim --session-id s1 --user alice \
     --attr Acct-Session-Time=60 --attr Acct-Input-Octets=1000
 rad acct --server server-a:1813 --secret testing123 --status stop --session-id s1 --user alice \
@@ -82,11 +84,15 @@ That response was sent **after** the record was written to disk on two of the th
 ## 5. Send a retransmission
 
 A NAS that gets no answer in time sends the same record again — sometimes to its secondary server. Send the Start of
-`s1` once more, through the other server:
+`s1` once more, through the other server, as the same record: the same attributes, the same `Event-Timestamp`.
 
 ```bash
-rad acct --server server-b:1813 --secret testing123 --status start --session-id s1 --user alice
+rad acct --server server-b:1813 --secret testing123 --status start --session-id s1 --user alice \
+    --attr Event-Timestamp=$start
 ```
+
+`radclient` stamps every request with the current time unless it is given one; a Start stamped later than the first
+would be a different record, an older event than the Stop, and count as `stale` instead.
 
 It is acknowledged like the first one. Now look at what the cluster counted:
 

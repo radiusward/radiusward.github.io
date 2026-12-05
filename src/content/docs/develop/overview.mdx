@@ -39,7 +39,7 @@ Import the BOM once, then add what you need without versions:
         <dependency>
             <groupId>io.radiusward</groupId>
             <artifactId>radiusward-bom</artifactId>
-            <version>0.1.0-rc.2</version>
+            <version>0.1.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -55,7 +55,7 @@ Import the BOM once, then add what you need without versions:
 </dependencies>
 ```
 
-With Gradle: `testImplementation(platform("io.radiusward:radiusward-bom:0.1.0-rc.2"))` and then the artifacts without a
+With Gradle: `testImplementation(platform("io.radiusward:radiusward-bom:0.1.0"))` and then the artifacts without a
 version.
 
 The packages are on **GitHub Packages**, which asks for a token even for public packages: create a personal access
