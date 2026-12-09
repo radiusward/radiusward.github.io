@@ -10,7 +10,7 @@ This follows the [quickstart](/docs/start/quickstart/): the Compose stack is run
 `radclient` inside it. If not:
 
 ```bash
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.2.0
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.3.0
 docker compose -f deploy/compose/compose.yaml up -d --wait
 alias rad='docker compose -f deploy/compose/compose.yaml run --rm tools'
 ```
@@ -93,11 +93,12 @@ curl -s localhost:9190/metrics | grep ^radiusward_server_access_requests_total |
 ```
 
 ```text
-radiusward_server_access_requests_total{server="1",result="received"} 6
+radiusward_server_access_requests_total{server="1",result="received"} 5
 radiusward_server_access_requests_total{server="1",result="message_authenticator_failed"} 1
 radiusward_server_access_requests_total{server="1",result="accepted"} 3
-radiusward_server_access_requests_total{server="1",result="rejected"} 2
-radiusward_server_access_requests_total{server="1",result="rejects_delayed"} 2
+radiusward_server_access_requests_total{server="1",result="rejected"} 1
+radiusward_server_access_requests_total{server="1",result="responses_sent"} 4
+radiusward_server_access_requests_total{server="1",result="rejects_delayed"} 1
 ```
 
 ## 4. Add a user and reload

@@ -6,7 +6,8 @@ source: "docs/plans/roadmap.md"
 
 radiusward was built in phases, each with a plan and a report in the server repository. After the release candidates
 `v0.1.0-rc.1` (11 November 2026) and `v0.1.0-rc.2` (20 November), the first release `v0.1.0` came out on
-30 November 2026, and `v0.2.0` with the Kafka sink on 5 December.
+30 November 2026, `v0.2.0` with the Kafka sink on 5 December, and `v0.3.0` with robustness and memory work on
+8 December.
 
 ## Done
 
@@ -16,6 +17,7 @@ radiusward was built in phases, each with a plan and a report in the server repo
 | **Containers and failover** | one image, the Compose stack, a leader replaced in about 2 seconds without NAS retransmissions, fault injection with power loss, partitions, full disks and overload |
 | **Export** | the exporter tailing the committed log, PostgreSQL and JSON-lines sinks, forwarding to other RADIUS servers, lag policy, log purge, metrics |
 | **Kafka sink** | one Kafka transaction per batch with its checkpoint, a plug-in outside the image (a zip on every release, an image the Helm chart installs it from), `verify-export` against Kafka, a nightly test that kills the exporting member under load; released in 0.2.0 |
+| **Robustness and footprint** | a mass expiry of 2 million sessions closed in bounded steps, the exporter reconnecting after an election, RadSec connections held back instead of losing requests, less garbage in the RADIUS servers, the TLS-based EAP methods and the exporter, EAP ladders in the weekly benchmark; released in 0.3.0 |
 | **Deployment** | the Helm chart with nightly chaos tests, systemd units, dashboards and alert rules, seeding of a replaced member, a continuous backup with restore after a lost quorum, example templates for Amazon ECS |
 | **Authentication** | PAP, CHAP, MS-CHAP, EAP-TLS, PEAP, TTLS, TEAP, EAP-pwd, EAP-SIM/AKA/AKA′ with local keys; users file, SQL, LDAP/Active Directory, Netlogon; policy, Simultaneous-Use through the cluster, address pools, TOTP; RadSec, DTLS, TCP; proxying; CoA and Disconnect |
 | **Evidence** | published test reports with history, weekly benchmarks with published pages |

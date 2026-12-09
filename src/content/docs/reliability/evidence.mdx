@@ -19,7 +19,7 @@ The server repository runs its slower test suites in CI and publishes the result
 |---|---|---|
 | <a href={`${REPORTS}/integration/`}>Integration ↗</a> | on every change to `main` | RADIUS servers, cluster members and identity stores together in one JVM: the state machine, deduplication, snapshots, authentication methods, EAP against `eapol_test`, RadSec and DTLS against `radsecproxy`, LDAP and Netlogon against Samba AD |
 | <a href={`${REPORTS}/e2e/`}>End-to-end ↗</a> | on every change | separate radiusward processes: an acknowledgement only after the commit, no acknowledgement without a majority, the leader killed under load, a RADIUS server killed between commit and response, retransmissions, a rolling upgrade |
-| <a href={`${REPORTS}/linux/`}>Fault injection ↗</a> | nightly, in containers on Linux | power loss of all three members with LazyFS (a file system that loses what was not fsynced), network partitions, a full disk, overload with 2 million sessions in 1 GiB, a PostgreSQL outage, a blocking and a detached sink, systemd failover |
+| <a href={`${REPORTS}/linux/`}>Fault injection ↗</a> | nightly, in containers on Linux | power loss of all three members with LazyFS (a file system that loses what was not fsynced), network partitions, a full disk, overload with 2 million sessions in 1 GiB, a mass expiry of 2 million sessions, a PostgreSQL outage, a blocking and a detached sink, systemd failover |
 | <a href={`${REPORTS}/k8s/`}>Kubernetes ↗</a> | nightly, on kind with the Helm chart | under accounting and authentication load through a load balancer: the leader killed, members and RADIUS servers rolled, a member's volume replaced, a lost quorum restored from the backup; opt-in: 500,000 sessions with a node drained |
 
 Each report is an Allure report: every test with its steps, how long it took, and its outcome over the last 30
@@ -30,7 +30,8 @@ runs, so a failure that comes and goes is visible as such.
 <a href={`${REPORTS}/benchmarks/`}>The benchmark pages ↗</a> show how much radiusward carries, measured the same way
 in every environment by one harness:
 
-- **A ladder** of rising request rates for accounting, authentication (PAP, CHAP, MS-CHAPv2) and a 70/30 mix. A
+- **A ladder** of rising request rates for accounting, authentication (PAP, CHAP, MS-CHAPv2), a 70/30 mix, and EAP
+  logins (EAP-TLS, PEAP, TTLS, TEAP, PEAP resumed). A
   step passes only if **no request is lost**, **p99 latency stays under 500 ms**, and at least 90 % of the target rate
   is answered. After the first failed step the harness bisects to within 10 %; the highest passing rate is the
   ceiling.
@@ -55,6 +56,7 @@ pages as `aws-small` and `aws-standard` once they exist.
 | "a member reseeds itself after a lost disk" | the Kubernetes report (`replace-volume`), the integration report (`ClusterSeedIT`) |
 | "a lost quorum is restored from the backup" | the Kubernetes report (`restore-quorum`), the integration report (`ClusterBackupIT`) |
 | "2 million sessions in 1 GiB" | the fault-injection report (`OverloadIT`) |
+| "2 million sessions expiring at once close without a member stopping" | the fault-injection report (`IdleExpiryIT`) |
 | a throughput figure | the benchmark page of that environment, with the machine, the method and the raw result |
 
 The full list of failure cases, each with its expected behaviour and its test, is the

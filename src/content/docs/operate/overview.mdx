@@ -26,7 +26,7 @@ with the project. The questions they answer:
 
 - **Is there a leader, and is it stable?** — no leader for 30 s, frequent elections, a member down.
 - **Do RADIUS servers reach the cluster, and do they shed load?** — a disconnected RADIUS server, requests dropped because a queue
-  is full.
+  is full, RadSec and TCP connections held back.
 - **Are the sinks keeping up?** — export lag against the limit, a detached sink, sink errors.
 - **Is there room on disk?** — a member below its free-space limit reports not ready before the disk is full.
 - **Is the backup current?** — not recording, too far behind, snapshot too old.

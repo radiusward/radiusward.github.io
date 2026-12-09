@@ -62,7 +62,7 @@ export const scenarios: Scenario[] = [
 		diagram: { servers: ['ok', 'ok'], members: ['leader', 'ok', 'ok'], sink: 'down', acks: 'continue', caption: 'The export to PostgreSQL is down; the log on disk holds what it has not received yet.' },
 		expect: 'Records keep being confirmed; the log on disk is the buffer, and the exporter catches up from its checkpoint when the sink is back.',
 		assumptions: 'Enough disk for the log to grow while the sink is down; a server below cluster.disk.min.free reports not ready.',
-		recovery: 'Automatic once the sink is reachable. An optional sink that was detached is repaired with radiusward admin resync while the log still holds the position.',
+		recovery: 'Automatic once the sink is reachable: the exporter tries a failing sink again at least every 5 seconds. An optional sink that was detached is repaired with radiusward admin resync while the log still holds the position.',
 		limits: 'A required sink further behind than sink.<name>.max.lag (4 hours by default) stops confirming new records until it catches up — by design, so the log cannot grow without bound.',
 		evidence: 'Fault injection nightly on Linux: a PostgreSQL outage under load, a blocking and a detached sink.',
 		source: { label: 'Fault-injection report', href: `${REPORTS}/linux/` },

@@ -12,7 +12,7 @@ that nothing acknowledged was lost.
 
 <Callout type="caution" title="A local evaluation, not a production template">
 The stack uses demo secrets and demo users, listens on your machine only, and keeps its data in Docker volumes. Every
-command below was run as written against release `v0.2.0`.
+command below was run as written against release `v0.3.0`.
 </Callout>
 
 ## 1. Prerequisites
@@ -27,9 +27,9 @@ command below was run as written against release `v0.2.0`.
 ## 2. Get the Compose stack
 
 ```bash
-git clone --depth 1 --branch v0.2.0 https://github.com/radiusward/radiusward-server.git
+git clone --depth 1 --branch v0.3.0 https://github.com/radiusward/radiusward-server.git
 cd radiusward-server
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.2.0
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.3.0
 ```
 
 `RADIUSWARD_IMAGE` makes Compose pull the released image from GitHub's registry instead of expecting a locally
