@@ -30,8 +30,9 @@ runs, so a failure that comes and goes is visible as such.
 <a href={`${REPORTS}/benchmarks/`}>The benchmark pages ↗</a> show how much radiusward carries, measured the same way
 in every environment by one harness:
 
-- **A ladder** of rising request rates for accounting, authentication (PAP, CHAP, MS-CHAPv2), a 70/30 mix, and EAP
-  logins (EAP-TLS, PEAP, TTLS, TEAP, PEAP resumed). A
+- **A ladder** of rising request rates for accounting (also with vendor attributes, and over RadSec, TCP and DTLS),
+  authentication (PAP, CHAP, MS-CHAPv2, also over RadSec), a 70/30 mix, and EAP logins (EAP-TLS, PEAP, TTLS, TEAP,
+  PEAP resumed). A
   step passes only if **no request is lost**, **p99 latency stays under 500 ms**, and at least 90 % of the target rate
   is answered. After the first failed step the harness bisects to within 10 %; the highest passing rate is the
   ceiling.

@@ -11,11 +11,11 @@ source: "docs/operations/docker.md"
 One image for every component — members, RADIUS servers, backup and the tools:
 
 ```text
-ghcr.io/radiusward/radiusward-server:0.3.0
+ghcr.io/radiusward/radiusward-server:0.4.0
 ```
 
 It is public, built for amd64 and arm64, runs as a non-root user, and ships with an SBOM and build provenance.
-`docker run --rm ghcr.io/radiusward/radiusward-server:0.3.0 version` prints the version. The subcommands are
+`docker run --rm ghcr.io/radiusward/radiusward-server:0.4.0 version` prints the version. The subcommands are
 `cluster-node`, `server`, `cluster-backup`, `cluster-restore`, `radclient`, `admin`, `probe` and `cluster-tool`.
 
 ## The Compose stack
@@ -25,7 +25,7 @@ RADIUS servers and PostgreSQL as the export destination, on one machine. The [qu
 through it; the short form:
 
 ```bash
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.3.0
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.4.0
 docker compose -f deploy/compose/compose.yaml up -d --wait
 docker compose -f deploy/compose/compose.yaml down -v      # -v deletes the data volumes
 ```
@@ -92,8 +92,8 @@ it out: no volume, no replication) and makes the members export to it next to Po
 into `deploy/compose/plugins`:
 
 ```bash
-curl -fsSLO https://github.com/radiusward/radiusward-server/releases/download/v0.3.0/radiusward-sink-kafka-0.3.0-plugin.zip
-unzip radiusward-sink-kafka-0.3.0-plugin.zip -d deploy/compose/plugins
+curl -fsSLO https://github.com/radiusward/radiusward-server/releases/download/v0.4.0/radiusward-sink-kafka-0.4.0-plugin.zip
+unzip radiusward-sink-kafka-0.4.0-plugin.zip -d deploy/compose/plugins
 docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.kafka.yaml up -d --wait
 docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.kafka.yaml exec kafka \
     /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic radiusward.sessions \

@@ -12,7 +12,7 @@ that nothing acknowledged was lost.
 
 <Callout type="caution" title="A local evaluation, not a production template">
 The stack uses demo secrets and demo users, listens on your machine only, and keeps its data in Docker volumes. Every
-command below was run as written against release `v0.3.0`.
+command below was run as written against release `v0.4.0`.
 </Callout>
 
 ## 1. Prerequisites
@@ -27,9 +27,9 @@ command below was run as written against release `v0.3.0`.
 ## 2. Get the Compose stack
 
 ```bash
-git clone --depth 1 --branch v0.3.0 https://github.com/radiusward/radiusward-server.git
+git clone --depth 1 --branch v0.4.0 https://github.com/radiusward/radiusward-server.git
 cd radiusward-server
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.3.0
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.4.0
 ```
 
 `RADIUSWARD_IMAGE` makes Compose pull the released image from GitHub's registry instead of expecting a locally
@@ -157,8 +157,8 @@ sessions=10000
 lost=0
 ```
 
-In the load generator's summary (`/tmp/radiusward-demo-load.txt`) you will see `sent 60000, acked 60000, failed 0,
-retransmissions 0`, and a p99 latency of about two seconds — the time the NAS waited while the two remaining members
+In the load generator's summary (`/tmp/radiusward-demo-load.txt`) you will see as many acknowledged as sent (about
+60,000, e.g. `sent 59999, acked 59999`), `failed 0, retransmissions 0`, and a p99 latency of about two seconds — the time the NAS waited while the two remaining members
 elected a new leader. The killed member is restarted and rejoins as a follower.
 
 ## 8. Clean up

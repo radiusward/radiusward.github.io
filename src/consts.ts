@@ -6,5 +6,5 @@ export const REPO = 'https://github.com/radiusward/radiusward-server';
 export const DOCS = `${REPO}/blob/main/docs`;
 /** The test reports and benchmarks published by the server repo (moves with the domain, decision D2). */
 export const REPORTS = 'https://radiusward.github.io/radiusward-server';
-export const RELEASE = { tag: 'v0.3.0', label: 'Release', date: '2026-12-08' };
+export const RELEASE = { tag: 'v0.4.0', label: 'Release', date: '2026-12-10' };
 export const RELEASE_URL = `${REPO}/releases/tag/${RELEASE.tag}`;
