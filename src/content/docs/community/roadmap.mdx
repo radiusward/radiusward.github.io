@@ -7,7 +7,8 @@ source: "docs/plans/roadmap.md"
 radiusward was built in phases, each with a plan and a report in the server repository. After the release candidates
 `v0.1.0-rc.1` (11 November 2026) and `v0.1.0-rc.2` (20 November), the first release `v0.1.0` came out on
 30 November 2026, `v0.2.0` with the Kafka sink on 5 December, `v0.3.0` with robustness and memory work on
-8 December, and `v0.4.0`, a consolidation of the code with stricter settings, on 10 December.
+8 December, `v0.4.0`, a consolidation of the code with stricter settings, on 10 December, and `v0.5.0` with TACACS+ on
+11 December.
 
 ## Done
 
@@ -21,15 +22,14 @@ radiusward was built in phases, each with a plan and a report in the server repo
 | **Consolidation** | one implementation where there were several (the TLS and DTLS engine loops, the EAP code shared by the server and the client, the receive path), unit tests for the parts only integration tests reached, every setting checked the same way, and the defects this turned up; released in 0.4.0 |
 | **Deployment** | the Helm chart with nightly chaos tests, systemd units, dashboards and alert rules, seeding of a replaced member, a continuous backup with restore after a lost quorum, example templates for Amazon ECS |
 | **Authentication** | PAP, CHAP, MS-CHAP, EAP-TLS, PEAP, TTLS, TEAP, EAP-pwd, EAP-SIM/AKA/AKA′ with local keys; users file, SQL, LDAP/Active Directory, Netlogon; policy, Simultaneous-Use through the cluster, address pools, TOTP; RadSec, DTLS, TCP; proxying; CoA and Disconnect |
+| **TACACS+** | device administration for switches, routers and firewalls: logins decided by the same identity stores, command authorization from a rules file, accounting committed by the cluster and exported like RADIUS accounting; over TLS 1.3 (RFC 9887) or plain TACACS+; in the Helm chart, Compose and systemd, with a dashboard and alerts, tested against two independent clients and under a leader kill; released in 0.5.0 |
 | **Evidence** | published test reports with history, weekly benchmarks with published pages |
 | **Libraries for developers** | radiusward embedded in a JVM for tests (one member or three, failover controls, a throwaway CA, SIM users, CoA), a JUnit extension, a RADIUS client with an EAP supplicant for every method, plug-in interfaces for stores and sinks, all on GitHub Packages with a BOM |
 
 ## Next
 
-- **TACACS+** for device administration: logins to routers and switches, command authorization and an audit trail
-  through the cluster, over TLS 1.3; designed and decided.
 - **An HTTP identity store**: an HTTP service decides who connects, with every request attribute, vendor-specific ones
-  included, and answers with any reply attribute; decided, after TACACS+.
+  included, and answers with any reply attribute; decided, next.
 - **Maven Central** for the libraries' releases, so they need no token.
 - **More export destinations**: a generic JDBC sink for further relational databases, behind the same sink interface.
 - **Benchmarks on dedicated machines** (Amazon ECS, per profile), so the ceilings per profile are measured rather

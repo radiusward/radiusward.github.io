@@ -26,6 +26,7 @@ export const DOCS_NAV: { label: string; items: Item[] }[] = [
 		],
 	},
 	{ label: 'Authentication', items: [{ slug: 'authentication/choosing-a-method', label: 'Choosing a method' }] },
+	{ label: 'Device administration', items: [{ slug: 'device-administration/tacacs', label: 'TACACS+' }] },
 	{
 		label: 'Develop',
 		items: [

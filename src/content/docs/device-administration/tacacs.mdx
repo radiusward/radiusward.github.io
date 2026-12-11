@@ -1,0 +1,170 @@
+---
+title: "TACACS+ for device administration"
+description: "Logins to switches, routers and firewalls decided by your identity stores, command authorization from a rules file, and an accounting record the cluster commits before the device hears SUCCESS; over TLS 1.3 or plain TACACS+; tried on the Compose stack."
+metaTitle: "TACACS+ server for device administration"
+metaDescription: "A TACACS+ server in Java: logins from your directory, command authorization from a rules file, accounting committed by a cluster; over TLS 1.3 or plain."
+source: "docs/tacacs.md"
+---
+
+export const DOCS = 'https://github.com/radiusward/radiusward-server/blob/v0.5.0/docs';
+
+Network devices ask a TACACS+ server three things: who may log in, which commands a user may run, and they send it a
+record of what was done. radiusward answers all three on the same servers that answer RADIUS, since release
+`v0.5.0`: logins are decided by the identity stores you already have, commands by a rules file, and each accounting
+record is committed by the cluster before the device hears SUCCESS, like RADIUS accounting.
+
+TACACS+ is a protocol of its own (RFC 8907), for device administration; it is not a RADIUS variant. radiusward speaks it
+over **TLS 1.3** (RFC 9887, port 300), where the device proves itself with a client certificate, and as **plain
+TACACS+** (port 49), where a shared key only obfuscates the packet body. Plain TACACS+ belongs on a protected
+management network; use TLS where the devices support it.
+
+<Callout type="caution" title="Tried on the Compose stack">
+Every command below was run as written against release `v0.5.0`, with the stack's demo users and keys. They exist for
+this stack only.
+</Callout>
+
+## 1. Start the stack with TACACS+
+
+The [quickstart](/docs/start/quickstart/) has the Compose stack; `compose.tacacs.yaml` adds plain TACACS+ on both
+RADIUS servers for the stack's network, with the key `tac_plus_key`, the demo users, and a rules file.
+
+```bash
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.5.0
+docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.tacacs.yaml up -d --wait
+alias tac='docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.tacacs.yaml run --rm tools tacacs'
+```
+
+The containers listen on port 4949 and your machine's port 49 leads to `server-a` (1049 to `server-b`); inside the
+stack the devices use 4949. The RADIUS servers run as an unprivileged user, so the well-known port is mapped to them
+rather than opened by a capability; the [operators' guide](#deployment) says how each deployment does it.
+
+## 2. Log in
+
+A device sends a login as PAP, CHAP, MS-CHAP or an interactive ASCII dialogue; radiusward decides it with the same
+identity stores, check items and authentication log as a RADIUS login. The stack's users file knows `alice`:
+
+```bash
+tac login --server server-a:4949 --key tac_plus_key --user alice --password secret
+```
+
+```text
+PASS (Hello, alice)
+```
+
+The reply carries the user's `Reply-Message` as the server message. A wrong password gets `FAIL`, after the same
+delay a RADIUS reject gets. `enable` to a privilege level is checked against the user `$enab<level>$` of the stores
+(`$enab15$` for level 15), the convention of TACACS+ servers; the stack defines none, so `--enable 15` gets `FAIL`.
+
+## 3. Ask what a user may do
+
+Command authorization is decided by the rules file `deploy/compose/config/tacacs.rules`:
+
+```text
+commands show-only
+    permit  show .*
+    permit  ping .*
+    deny    .*
+
+alice   priv-lvl=15  commands=all
+load    priv-lvl=1   commands=show-only
+```
+
+A shell's start asks for the privilege level; a command asks whether it may run:
+
+```bash
+tac author --server server-a:4949 --key tac_plus_key --user alice --arg service=shell --arg cmd=
+tac author --server server-a:4949 --key tac_plus_key --user load --arg service=shell --arg cmd=configure --arg cmd-arg=terminal
+tac author --server server-a:4949 --key tac_plus_key --user load --arg service=shell --arg cmd=show --arg cmd-arg=version
+```
+
+```text
+PASS_ADD
+  priv-lvl=15
+FAIL (not authorized)
+PASS_ADD
+```
+
+`alice` may do anything at privilege 15; `load` may only look. The first rule whose users and devices match decides,
+and none matching denies. In a real deployment the rules name directory groups (`group:NetOps`) from SQL, LDAP or
+Active Directory, and device groups by the names of your NAS entries. The file is read again when it changes; a file
+that does not parse keeps the rules in use. Before changing it, ask which rule decides:
+
+```bash
+docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.tacacs.yaml exec server-a \
+    radiusward admin tacacs-check --rules /etc/radiusward/tacacs.rules \
+    --user load --device compose --command 'configure terminal'
+```
+
+```text
+DENY denied by show-only of line 14
+```
+
+The rules file is mounted into the RADIUS servers, so the check runs in one of them; `compose` is the name of the
+stack's NAS entry. The exit code is 0 for a permit and 3 for a deny, for scripts.
+
+## 4. Send an accounting record
+
+```bash
+tac acct --server server-a:4949 --key tac_plus_key --user alice --acct start --arg task_id=1 --arg service=shell
+```
+
+```text
+SUCCESS
+```
+
+`SUCCESS` leaves only after three members committed the record, as an Accounting-Response does. A record the device
+sends again, in a new session or to the other server, is recognised and kept once; a later WATCHDOG or STOP of the
+same task is a record of its own. The records reach every sink in every storage mode; in the stack, PostgreSQL:
+
+```bash
+docker compose -f deploy/compose/compose.yaml exec postgres psql -U radiusward radius \
+    -c "select record, user_name, task_id, device_id from tacacs_accounting;"
+```
+
+```text
+ record | user_name | task_id | device_id
+--------+-----------+---------+-----------
+ start  | alice     | 1       |      1001
+```
+
+For a deployment, send a load and compare what was acknowledged with the export, as the project's own tests do:
+`radclient tacacs load --ack-log` and `radiusward admin verify-export --tacacs-ack-log` report `lost=0` when every
+acknowledged record is there exactly once.
+
+## 5. Clean up
+
+```bash
+docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.tacacs.yaml down -v
+```
+
+## Over TLS
+
+With TLS, a device needs a client certificate of the CA named in `tacacs.tls.ca`, and the NAS entry allows it with
+`nas.<name>.tacacs = true`, optionally pinned to a name its certificate must carry. The server's own certificate, key
+and CA are files the servers reload when they change, as for RadSec. The stack ships no device certificates;
+<a href={`${DOCS}/tacacs.md`}>the operators' guide ↗</a> has the settings, and `radclient tacacs --tls-ca … --tls-cert …
+--tls-key …` the client side.
+
+## Deployment
+
+| Deployment | How ports 300 and 49 are opened |
+|---|---|
+| Kubernetes, the [Helm chart](/docs/deployment/kubernetes/) | `server.tacacs.*`: the containers listen on 3300 and 4949, each RADIUS server's Service publishes 300 and 49; the rules live in a ConfigMap of their own, reloaded without a restart; NAS entries take `tacacs`, `tacacsIdentity` and `tacacsKey` |
+| [Docker Compose](/docs/deployment/docker/) | `compose.tacacs.yaml`, as above |
+| systemd | the drop-in `radiusward-server.service.d/tacacs.conf` grants the unit `CAP_NET_BIND_SERVICE` and nothing else |
+
+Every setting: <a href={`${DOCS}/configuration.md#tacacs-server`}>the configuration reference ↗</a>. Monitoring: the
+"radiusward · TACACS+" dashboard and four alert rules, among them one that fires when records are answered with
+ERROR and not kept.
+
+## What the tests prove
+
+- Two independent TACACS+ clients, one in Python and one in Go, log in, get commands authorized and account over TLS
+  and plain, in every build.
+- The leader killed under TACACS+ accounting load, nightly: every record acknowledged in the end and exported exactly
+  once; the whole run sent again is all duplicates.
+- Records refused without a majority are sent again by the device and kept once.
+- A rolling upgrade from the previous release, with the state version that TACACS+ accounting needs activated by the
+  cluster once every member runs the new one.
+
+[Evidence: tests and benchmarks](/docs/reliability/evidence/) has the published reports.
