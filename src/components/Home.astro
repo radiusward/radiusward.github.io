@@ -93,7 +93,7 @@ sessions=10000
 		<span class="eyebrow">How it works</span>
 		<h2>Two RADIUS servers in front, three cluster members behind them.</h2>
 		<a class="arch" href="/docs/concepts/architecture/" aria-label="The architecture, step by step">
-			<img class="theme-light" src="/images/architecture.svg" width="1500" height="800" alt="radiusward architecture: NAS send requests to two RADIUS servers; they look users up in identity stores and send accounting to a three-member Aeron Cluster, which commits it on a majority; an exporter writes the committed log to PostgreSQL, JSON-lines files, RADIUS forwarding and Kafka." loading="lazy" />
+			<img class="theme-light" src="/images/architecture.svg" width="1500" height="800" alt="radiusward architecture: NAS send RADIUS requests, and network devices TACACS+ logins, commands and accounting, to two RADIUS servers; they look users up in identity stores and send accounting to a three-member Aeron Cluster, which commits it on a majority; an exporter writes the committed log to PostgreSQL, JSON-lines files, RADIUS forwarding and Kafka." loading="lazy" />
 			<img class="theme-dark" src="/images/architecture-dark.svg" width="1500" height="800" alt="" loading="lazy" />
 		</a>
 		<p class="more-row"><a href="/docs/concepts/architecture/">The architecture, step by step →</a></p>
