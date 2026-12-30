@@ -8,7 +8,7 @@ const DOCS = `${REPO}/blob/main/docs`;
 ---
 <Base title="Product" metaTitle="Open-source RADIUS server features" metaDescription="What radiusward does: logins with the credentials you have, session records kept through outages and failovers, sent to your database, on Docker or Kubernetes." description="What radiusward does for a network: lets users and devices on with the credentials you already have, keeps every session record through outages and failovers, delivers the records to your database, and runs where your other services run." section="product">
 	<div class="container">
-		<section class="page-hero">
+		<section class="page-hero full-bleed">
 			<span class="eyebrow">The product</span>
 			<h1>One RADIUS server for logins, usage records, and the day a server dies.</h1>
 			<p>
@@ -120,13 +120,9 @@ const DOCS = `${REPO}/blob/main/docs`;
 	</div>
 </Base>
 <style>
-	.page-hero { padding-block: var(--space-16) var(--space-10); max-width: 860px; }
-	.page-hero h1 { font-size: var(--text-2xl); letter-spacing: -0.05em; max-width: 24ch; }
-	.page-hero p { margin-top: var(--space-5); max-width: 62ch; color: var(--color-text-muted); }
-	.actions { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-8); }
-	.tabs { display: flex; flex-wrap: wrap; gap: var(--space-3); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-divider); }
-	.tabs a { padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: 999rem; font-size: var(--text-sm); }
-	.tabs a:hover { background: var(--color-primary-tint); }
+	.tabs { display: flex; flex-wrap: wrap; gap: var(--space-3); padding-block: var(--space-5); border-bottom: 1px solid var(--color-divider); }
+	.tabs a { padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+	.tabs a:hover { border-color: var(--color-primary); }
 	.split { display: grid; grid-template-columns: 0.8fr 1.6fr; gap: var(--space-16); padding-block: var(--space-16); border-bottom: 1px solid var(--color-divider); }
 	.split h2 { font-size: var(--text-xl); }
 	.split > div > p { margin-top: var(--space-5); color: var(--color-text-muted); }
