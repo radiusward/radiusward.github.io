@@ -10,12 +10,12 @@
     "check": "node scripts/check-site.mjs"
   },
   "dependencies": {
-    "@astrojs/mdx": "8.1.6",
-    "@astrojs/sitemap": "3.7.7",
+    "@astrojs/mdx": "8.2.0",
+    "@astrojs/sitemap": "3.7.8",
     "@fontsource-variable/inter": "6.0.1",
     "@fontsource-variable/inter-tight": "6.0.1",
     "@fontsource-variable/jetbrains-mono": "6.0.1",
-    "astro": "7.4.14"
+    "astro": "7.5.1"
   },
   "private": true,
   "engines": {
