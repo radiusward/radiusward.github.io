@@ -10,7 +10,7 @@ This follows the [quickstart](/docs/start/quickstart/): the Compose stack is run
 `radclient` inside it. If not:
 
 ```bash
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.5.0
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.6.0
 docker compose -f deploy/compose/compose.yaml up -d --wait
 alias rad='docker compose -f deploy/compose/compose.yaml run --rm tools'
 ```
@@ -117,7 +117,8 @@ rad auth --server server-a:1812 --secret testing123 --user bob --password bob-pa
 Received Access-Accept id=56 length=38
 ```
 
-The RADIUS server's log records the reload: `configuration reloaded: NAS entries: 1 (were 1), stores: demo`. In a real
+The RADIUS server's log records the reload: `configuration reloaded: NAS entries: 1 (were 1), virtual servers: 1 (were 1),
+stores: demo; nothing changed` (the settings are the same; the users file was read again). In a real
 deployment the users would live in SQL, LDAP or Active Directory; the users file is the simplest store and the same
 syntax applies to check items, reply items and groups.
 
