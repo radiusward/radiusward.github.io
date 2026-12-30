@@ -1,0 +1,131 @@
+---
+title: "The configuration database"
+description: "Keep virtual servers, NAS clients and certificates in PostgreSQL and change them while the servers run. Every RADIUS server applies a change within seconds, and secrets are stored sealed. Optional: files stay the default."
+metaTitle: "NAS clients in a configuration database"
+metaDescription: "Keep radiusward's virtual servers, NAS clients and certificates in PostgreSQL: every RADIUS server applies a change within seconds, and secrets are sealed."
+source: "docs/configuration.md"
+---
+
+With configuration files, a new NAS client means editing the file on every RADIUS server and reloading each one. With
+the **configuration database**, you change it once and every RADIUS server applies it within seconds.
+
+It is optional. Files stay the default, and both work side by side. You need the database to make changes through the
+[management API](/docs/operate/management-api/) or the [Admin Console](/docs/operate/console/).
+
+| Kept in the database | Stays in the files |
+|---|---|
+| virtual servers, except `default` | ports and login settings of `default` |
+| NAS clients | how a server reaches the cluster and the databases |
+| certificates and CAs | the API tokens, except a virtual server's own |
+| devices behind a NAS client | the TACACS+ rules |
+
+## Turn it on
+
+These settings go on **every** RADIUS server:
+
+```properties
+config.sql.url          = jdbc:postgresql://db:5432/radius
+config.sql.user         = radiusward
+config.sql.password     = ${env:CONFIG_DB_PASSWORD}
+config.secrets.key-file = /etc/radiusward/config-secrets.key
+config.api.token        = ${env:CONFIG_API_TOKEN}
+```
+
+The database may be the one the accounting export writes to: these tables have a schema of their own,
+`radiusward_config`. The servers create it at start, or your database administrator does (`config.sql.schema.manage`).
+
+**The key file** seals the secrets. Make it once, put the same file on every RADIUS server, and nowhere else:
+
+```bash
+openssl rand -base64 32 > config-secrets.key
+```
+
+<Callout type="caution" title="Back up the key, apart from the database">
+Without this key nobody can read the stored secrets, and neither can you. Together with a copy of the database it opens
+them all. Keep a copy of it in a different place from the database's backups.
+</Callout>
+
+## Try it on the Compose stack
+
+This follows the [quickstart](/docs/start/quickstart/), in the folder of the server repository. Every command was run
+against release `v0.6.0`. Any setting can be given as an environment variable, so one more Compose file is enough. It
+also turns on the other parts of the management API and the authentication log, for the next pages:
+
+```bash
+openssl rand -base64 32 > deploy/compose/config/config-secrets.key
+chmod 644 deploy/compose/config/config-secrets.key    # the container runs as a user of its own
+
+cat > deploy/compose/compose.management.yaml <<'EOT'
+x-management: &management
+  environment:
+    RADIUSWARD_CONFIG_SQL_URL: jdbc:postgresql://postgres:5432/radius
+    RADIUSWARD_CONFIG_SQL_USER: radiusward
+    RADIUSWARD_CONFIG_SQL_PASSWORD: ${PG_PASSWORD:-radiusward}
+    RADIUSWARD_CONFIG_SECRETS_KEY_FILE: /etc/radiusward/config-secrets.key
+    RADIUSWARD_CONFIG_API_TOKEN: ${CONFIG_API_TOKEN:?set it to a random value}
+    RADIUSWARD_COA_ENABLED: "true"
+    RADIUSWARD_COA_API_TOKEN: ${COA_API_TOKEN:?set it to a random value}
+    RADIUSWARD_TRACE_API_TOKEN: ${TRACE_API_TOKEN:?set it to a random value}
+    RADIUSWARD_AUTH_LOG_SQL_URL: jdbc:postgresql://postgres:5432/radius
+    RADIUSWARD_AUTH_LOG_SQL_USER: radiusward
+    RADIUSWARD_AUTH_LOG_SQL_PASSWORD: ${PG_PASSWORD:-radiusward}
+  volumes: ["./config/config-secrets.key:/etc/radiusward/config-secrets.key:ro"]
+services:
+  server-a: *management
+  server-b: *management
+EOT
+
+export CONFIG_API_TOKEN=$(openssl rand -hex 24) COA_API_TOKEN=$(openssl rand -hex 24) TRACE_API_TOKEN=$(openssl rand -hex 24)
+docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.management.yaml up -d --wait
+```
+
+Add a virtual server and a NAS client on `server-a`:
+
+```bash
+curl -X POST http://127.0.0.1:9190/virtual-servers \
+    -H "Authorization: Bearer $CONFIG_API_TOKEN" -H "Content-Type: application/json" \
+    -d '{"name": "guests", "settings": {"accounting.port": 21813, "auth.port": 21812}}'
+
+curl -X POST http://127.0.0.1:9190/nas-clients \
+    -H "Authorization: Bearer $CONFIG_API_TOKEN" -H "Content-Type: application/json" \
+    -d '{"name": "guest-aps", "settings": {"address": "172.28.0.0/24", "virtual-server": "guests"}, "generate": "secret"}'
+```
+
+```text
+{"name":"guests","version":1,"applied":true}
+{"name":"guest-aps","version":1,"secrets":{"secret":"…"},"applied":true}
+```
+
+The generated shared secret is shown **this once**: copy it to the device. A few seconds later the other server has both,
+without a reload:
+
+```bash
+curl -s http://127.0.0.1:9191/nas-clients/guest-aps -H "Authorization: Bearer $CONFIG_API_TOKEN"
+```
+
+## How it behaves
+
+| Question | Answer |
+|---|---|
+| **When does a change apply?** | at once on the server that took it, on the others at their next check (`config.sql.poll`, every 5 seconds) |
+| **A name is in the file and in the database?** | the file's entry is used; the row is reported as refused |
+| **A row is wrong?** | what ran before goes on, the other rows are applied, and `/state` says what is wrong with it |
+| **The database is down?** | running servers go on answering with what they have; changes are refused with `503` until it is back |
+| **A server starts while it is down?** | it waits 30 seconds (`config.sql.start.timeout`), then the start fails |
+
+So the database is not on the path of a login or an accounting record. A **start** does need it: watch it like the
+other databases, and do not restart RADIUS servers while it is down.
+
+## Secrets and certificates
+
+- Shared secrets, passwords of identity stores and private keys are sealed with AES-256-GCM before they are stored, each
+  bound to its own entry. A copy of the database does not reveal them.
+- The API never returns a stored secret. It lists only which ones are set.
+- A certificate from the database is named as `db:<name>` in a TLS setting, for example
+  `virtual-server.lobby.radsec.certificate = db:lobby`. A renewal under the same name is picked up without a restart.
+- Each RADIUS server writes those certificates to files only its own user can read
+  (`config.sql.certificates.dir`), because TLS loads them from there.
+
+Every setting and table:
+<a href="https://github.com/radiusward/radiusward-server/blob/v0.6.0/docs/configuration.md#virtual-servers-from-the-configuration-database-server">the
+configuration reference ↗</a>.
