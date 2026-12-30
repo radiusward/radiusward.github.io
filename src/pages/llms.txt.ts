@@ -12,7 +12,7 @@ export const GET: APIRoute = async ({ site }) => {
 	const lines: string[] = [
 		'# radiusward',
 		'',
-		'> radiusward is an open-source RADIUS server (Apache-2.0, Java) for Wi‑Fi, VPN and subscriber networks: it',
+		'> radiusward is an open-source RADIUS and TACACS+ server (Apache-2.0, Java) for Wi‑Fi, VPN and subscriber networks: it',
 		'> authenticates users and devices against a users file, SQL, LDAP or Active Directory, and stores every session',
 		'> record (RADIUS accounting) on two of three cluster members before confirming it to the device, so a crash never',
 		'> loses or double-counts a record. A failed leader is replaced in about two seconds.',
