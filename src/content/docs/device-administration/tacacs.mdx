@@ -116,7 +116,7 @@ tac acct --server server-a:4949 --key tac_plus_key --user alice --acct start --a
 SUCCESS
 ```
 
-`SUCCESS` leaves only after three members committed the record, as an Accounting-Response does. A record the device
+`SUCCESS` leaves only after two of the three members have stored the record on disk, as an Accounting-Response does. A record the device
 sends again, in a new session or to the other server, is recognised and kept once; a later WATCHDOG or STOP of the
 same task is a record of its own. The records reach every sink in every storage mode; in the stack, PostgreSQL:
 

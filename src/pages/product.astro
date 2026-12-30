@@ -23,7 +23,7 @@ const DOCS = `${REPO}/blob/main/docs`;
 		</section>
 
 		<nav class="tabs" aria-label="On this page">
-			<a href="#logins">Logins ↓</a><a href="#records">Session records ↓</a><a href="#operate">Running it ↓</a><a href="#deployment">Where it runs ↓</a><a href="#fit">Is it a fit? ↓</a>
+			<a href="#logins">Logins ↓</a><a href="#records">Session records ↓</a><a href="#operate">Running it ↓</a><a href="#more">Also in the product ↓</a><a href="#deployment">Where it runs ↓</a><a href="#fit">Is it a fit? ↓</a>
 		</nav>
 
 		<section class="split" id="logins">
@@ -70,6 +70,19 @@ const DOCS = `${REPO}/blob/main/docs`;
 				<div><dt>Upgrades without downtime</dt><dd>Servers restart one at a time while the cluster keeps its quorum; changes to how records are applied take effect only once every server runs the new version.</dd></div>
 				<div><dt>When things go wrong</dt><dd>Per‑request traces for a user or a device, an authentication log with the reason for every decision, configuration reload without a restart.</dd></div>
 			</dl>
+		</section>
+
+		<section class="split" id="more">
+			<div>
+				<span class="eyebrow">Also in the product</span>
+				<h2>More than a RADIUS server.</h2>
+				<p>All of it is open source under Apache‑2.0.</p>
+			</div>
+			<div class="deploy">
+				<a href="/product/console/"><h3>Admin Console</h3><p>A web interface: why a login failed, who is online, what needs attention. Built from source today.</p></a>
+				<a href="/product/tacacs/"><h3>TACACS+</h3><p>Who may log in to your switches and routers, which commands they may run, and a record of what they did.</p></a>
+				<a href="/product/embedded/"><h3>Java library</h3><p>A real RADIUS server inside your JUnit tests, for people who build things that speak RADIUS.</p></a>
+			</div>
 		</section>
 
 		<section class="split" id="deployment">

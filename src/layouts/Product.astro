@@ -1,0 +1,54 @@
+---
+// Copyright 2026 The radiusward Authors
+// SPDX-License-Identifier: Apache-2.0
+// A page about one part of the product, written in MDX under src/pages/product/.
+import Base from './Base.astro';
+
+interface Props {
+	frontmatter: {
+		/** the name in the breadcrumbs and menus */
+		name: string;
+		title: string;
+		description: string;
+		metaTitle: string;
+		metaDescription: string;
+		primary: { label: string; href: string };
+		secondary?: { label: string; href: string };
+	};
+}
+const { name, title, description, metaTitle, metaDescription, primary, secondary } = Astro.props.frontmatter;
+---
+<Base
+	title={title}
+	description={description}
+	metaTitle={metaTitle}
+	metaDescription={metaDescription}
+	section="product"
+	jsonld={[{
+		'@type': 'BreadcrumbList',
+		itemListElement: [
+			{ '@type': 'ListItem', position: 1, name: 'Product', item: new URL('/product/', Astro.site).toString() },
+			{ '@type': 'ListItem', position: 2, name, item: new URL(Astro.url.pathname, Astro.site).toString() },
+		],
+	}]}
+>
+	<div class="container">
+		<section class="page-hero full-bleed">
+			<div class="breadcrumbs"><a href="/product/">Product</a><span>/</span><span>{name}</span></div>
+			<h1>{title}</h1>
+			<p>{description}</p>
+			<div class="actions">
+				<a class="btn btn-primary" href={primary.href}>{primary.label} →</a>
+				{secondary && <a class="btn" href={secondary.href}>{secondary.label}</a>}
+			</div>
+		</section>
+		<div class="prose product"><slot /></div>
+	</div>
+</Base>
+<style>
+	.product { max-width: 60rem; padding-block: var(--space-10) var(--space-16); }
+	.page-hero .breadcrumbs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); font-size: var(--text-sm); color: var(--color-text-faint); }
+	.page-hero .breadcrumbs a:hover { color: var(--color-primary); }
+	.product :global(.cards) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+	.product > :global(h2:first-child) { margin-top: 0; }
+</style>

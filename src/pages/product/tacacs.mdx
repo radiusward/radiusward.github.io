@@ -1,0 +1,72 @@
+---
+layout: ../../layouts/Product.astro
+name: "TACACS+"
+title: "Control who changes your switches and routers."
+description: "radiusward is a TACACS+ server too. It decides who may log in to a network device and which commands they may run, with the users you already have, and keeps a record of what they did."
+metaTitle: "Open-source TACACS+ server over TLS 1.3"
+metaDescription: "Open-source TACACS+ server: device logins from LDAP, Active Directory or SQL, command authorization, records kept by a cluster, over TLS 1.3 or plain."
+primary: { label: "Try it on your laptop", href: "/docs/device-administration/tacacs/" }
+secondary: { label: "Is it a fit?", href: "/docs/start/fit/" }
+---
+import Callout from '../../components/mdx/Callout.astro';
+
+## Three questions, one server
+
+A network device asks a TACACS+ server who may log in and what they may do, and tells it what was done. The servers that
+answer your RADIUS requests answer these too.
+
+| | |
+|---|---|
+| **Who may log in** | the users of your users file, SQL database, LDAP directory or Active Directory, with a one-time code as a second factor if you want one |
+| **What they may do** | a rules file: which people, on which devices, at which privilege level, with which commands |
+| **What they did** | a record of each session and command the device reports, exported to PostgreSQL, files or Kafka beside your RADIUS records |
+
+## Rules you can read
+
+```text
+commands show-only
+    permit  show .*
+    permit  ping .*
+    deny    .*
+
+group:NetOps    priv-lvl=15  commands=all
+group:Helpdesk  priv-lvl=1   commands=show-only
+```
+
+The first rule whose users and devices match decides, and no match means no. The groups come from your directory. The file
+is read again when it changes; one with a mistake is not used, and the rules before it stay.
+
+Before you change it, ask which rule would decide:
+
+```bash
+radiusward admin tacacs-check --rules /etc/radiusward/tacacs.rules \
+    --user bob --groups Helpdesk --device sw1 --command 'configure terminal'
+```
+
+```text
+DENY denied by show-only of line 7
+```
+
+## A record that is not lost
+
+The device hears SUCCESS only after two of the three cluster members have stored its record, as with RADIUS accounting. A
+record the device sends twice, or to the other server, is kept once. The tests kill the leader under TACACS+ load every
+night and count: each acknowledged record is there exactly once.
+
+## Over TLS 1.3, or plain
+
+| | Port | Use it |
+|---|---|---|
+| **TLS 1.3** (RFC 9887) | 300 | wherever the device supports it; a client certificate says which device it is |
+| **Plain** (RFC 8907) | 49 | for devices without TLS, with a shared key, on a protected management network |
+
+<Callout type="note" title="Why TLS matters here">
+Plain TACACS+ only obfuscates its content with a key and MD5. Someone who can listen to the network may learn passwords
+and commands.
+</Callout>
+
+## Tested with whom
+
+Two independent clients, one in Python and one in Go, log in, get commands authorized and send records in every build,
+over TLS and plain. That is software: radiusward is not certified by any device vendor, so try it with your devices
+first.

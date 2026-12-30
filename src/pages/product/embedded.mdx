@@ -1,0 +1,61 @@
+---
+layout: ../../layouts/Product.astro
+name: "Java library"
+title: "Test against a real RADIUS server, inside your tests."
+description: "If you build a NAS, a captive portal, a billing system or anything else that speaks RADIUS, start radiusward in your JUnit test. No container, no shared test server, and it is gone when the test ends."
+metaTitle: "Embedded RADIUS server for JUnit tests"
+metaDescription: "Start a real RADIUS and TACACS+ server inside a JUnit test: logins, EAP with a throwaway CA, accounting, failover, and your own user directory or sink."
+primary: { label: "Write the first test", href: "/docs/develop/testing/" }
+secondary: { label: "Get the jars", href: "/docs/develop/overview/#get-the-jars" }
+---
+import Callout from '../../components/mdx/Callout.astro';
+import Cards from '../../components/mdx/Cards.astro';
+import Card from '../../components/mdx/Card.astro';
+
+## One annotation
+
+```java
+@Radiusward(users = "alice:secret")                    // one server for this class
+class LoginTest {
+
+    @Test
+    void aliceLogsIn(RadiusClient nas) {                // a client of the Access-Request port
+        Response accept = nas.pap("alice", "secret").orElseThrow();
+        assertThat(accept.isAccept()).isTrue();
+        assertThat(nas.pap("alice", "wrong").orElseThrow().isReject()).isTrue();
+        assertThat(nas.msChapV2("alice", "secret").orElseThrow().isAccept()).isTrue();
+    }
+}
+```
+
+The server starts in about a second. It is the same code that runs in production, not a mock: it checks passwords, commits
+accounting records and stays silent when it cannot commit one.
+
+## What you can test
+
+<Cards>
+<Card title="Logins and accounting" href="/docs/develop/testing/">Your client's logins, a session from Start to Stop, and what the cluster kept.</Card>
+<Card title="Bad days" href="/docs/develop/testing/#without-acknowledgements">A server that does not answer, and a cluster that loses its leader.</Card>
+<Card title="Wi-Fi logins" href="/docs/develop/eap/">Every EAP method from the device's side, with a throwaway CA and simulated SIM cards.</Card>
+<Card title="Your own code" href="/docs/develop/plugins/">Your user directory or accounting store: the class you test runs unchanged in production.</Card>
+</Cards>
+
+## Embedded or server?
+
+| | Java library | Server |
+|---|---|---|
+| **For** | development and tests | production |
+| **Runs** | inside your JVM | in containers, on Kubernetes or on hosts |
+| **Cluster** | one member, or three on one machine | three members on separate machines |
+| **On disk** | nothing is synced | two of three members before every confirmation |
+| **Licence** | Apache-2.0 | Apache-2.0 |
+
+<Callout type="caution" title="Not for production">
+All members share one machine and nothing is synced to disk. The library says so in its log when it starts.
+</Callout>
+
+## What you need
+
+- Java 25 and one JVM option, [shown in the docs](/docs/develop/overview/#requirements) for Maven and Gradle.
+- A GitHub token to download the packages: they are on GitHub Packages today, which asks for one even for public
+  packages. Maven Central comes later.
