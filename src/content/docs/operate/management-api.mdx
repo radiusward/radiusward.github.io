@@ -1,0 +1,163 @@
+---
+title: "The management API"
+description: "Everything the Admin Console does to the RADIUS servers, for your own scripts and portals: JSON over HTTP on a RADIUS server's management port. Add NAS clients, test a login, trace one, end a session."
+metaTitle: "Management API for RADIUS servers"
+metaDescription: "Automate radiusward with JSON over HTTP: add NAS clients and virtual servers, rotate secrets, test and trace logins, disconnect sessions, watch the exports."
+source: "docs/configuration.md"
+---
+
+Each RADIUS server answers a JSON API on its **management port**, the one that also has `/health` and `/metrics`. The
+[Admin Console](/docs/operate/console/) uses the same API, so a script or a portal of yours can do what it does.
+
+## What it offers
+
+| Path | For | Needs |
+|---|---|---|
+| `/virtual-servers` | create, change, delete; rotate secrets; check an identity store; test a login | `config.api.token` |
+| `/nas-clients` | the same for NAS clients; which ones send, which unknown addresses knock, the devices behind one | `config.api.token` |
+| `/certificates` | check, store and renew certificates; what each server has loaded | `config.api.token` |
+| `/users` | people, devices and groups of an SQL store with `writable = true`; a directory's people, read-only | `config.api.token` |
+| `/proxy`, `/pools` | drain a home server, release a held address | `config.api.token` |
+| `/tacacs`, `/loaded`, `/sinks` | the TACACS+ rules, whether all servers run the same, how far the exports are | `config.api.token` |
+| `/coa` | disconnect or change a session, close one its NAS no longer has | `coa.enabled`, `coa.api.token` |
+| `/trace` | record the next logins of a user, a device or a NAS client | `trace.api.token` |
+| `/reload` | read the configuration files again, like `SIGHUP` | `reload.api.token` |
+
+**A part without its token does not exist.** A token has at least 16 characters; give each part its own, so a portal
+that ends sessions cannot change the configuration. A virtual server can have a token of its own that reaches nothing
+else.
+
+Changes to virtual servers, NAS clients and certificates are kept in the
+[configuration database](/docs/operate/configuration-database/). Send them to any RADIUS server; the others follow
+within seconds.
+
+## Try it
+
+The page about the [configuration database](/docs/operate/configuration-database/#try-it-on-the-compose-stack) starts
+the Compose stack with the API and its tokens. Every command below was run against release `v0.6.0`. Two short names
+save typing:
+
+```bash
+API=http://127.0.0.1:9190
+AUTH="Authorization: Bearer $CONFIG_API_TOKEN"
+```
+
+### Add a NAS client
+
+```bash
+curl -X POST $API/nas-clients -H "$AUTH" -H "Content-Type: application/json" \
+    -d '{"name": "branch-17", "settings": {"address": "10.17.0.0/24"}, "generate": "secret"}'
+```
+
+```text
+{"name":"branch-17","version":2,"secrets":{"secret":"…"},"applied":true}
+```
+
+`generate` makes the shared secret on the server and shows it **this once**. To choose it yourself, send
+`"secrets": {"secret": "…"}` instead. The `settings` are the keys of a NAS client in the configuration file, without
+`nas.<name>.`
+
+### Change it without overwriting someone else
+
+Read it first. The answer's `version` is what you send back in `If-Match`:
+
+```bash
+curl $API/nas-clients/branch-17 -H "$AUTH"
+curl -X PUT $API/nas-clients/branch-17 -H "$AUTH" -H "Content-Type: application/json" \
+    -H "If-Match: 2" -d '{"settings": {"address": "10.17.0.0/24", "vendor": "cisco"}}'
+```
+
+When a colleague changed it in between, nothing is written:
+
+```text
+{"error":"NAS entry branch-17 is at version 3, not 2: someone changed it; read it again"}
+```
+
+`settings` are replaced as a whole, so send all of them. A secret you do not name is kept.
+
+### Test a login without a device
+
+```bash
+curl -X POST $API/virtual-servers/default/login-test -H "$AUTH" -H "Content-Type: application/json" \
+    -d '{"user": "alice", "password": "wrong", "nas": "compose"}'
+```
+
+```text
+{"virtualServer":"default","user":"alice","decision":"Access-Reject","reason":"wrong password",
+ "steps":["request: User-Name = alice, …","user found in store demo","wrong password"]}
+```
+
+The server decides it as it would decide a PAP login from that NAS client, and says why. It takes no address from a pool
+and writes nothing to the authentication log.
+
+### Trace real logins
+
+For a login you cannot repeat yourself, let the server write down the next ones of that user:
+
+```bash
+curl -X POST "$API/trace?user=alice&for=15m&by=helpdesk&reason=ticket-4711" \
+    -H "Authorization: Bearer $TRACE_API_TOKEN"
+```
+
+The answer has the condition's `id`; it ends by itself, or with `DELETE /trace/<id>`. Each traced login is logged step by
+step and, with `auth.log.sql.url`, kept in the table `auth_trace` for 7 days (`trace.retention`). Passwords appear as their
+length only.
+
+This starts it on **one** RADIUS server. Send it to each server the device may use.
+
+### End a session
+
+Open one first, as a NAS does (`rad` is the alias from the [quickstart](/docs/start/quickstart/)), then disconnect the user:
+
+```bash
+rad acct --server server-a:1813 --secret testing123 --status start --session-id d1 --user alice
+curl -X POST "$API/coa/disconnect?user=alice" -H "Authorization: Bearer $COA_API_TOKEN"
+```
+
+```text
+{"sessions":[{"nas":"compose","session":"d1","user":"alice","result":"timeout"}]}
+```
+
+Any RADIUS server reaches any session, because sessions are in the cluster. The server asks the NAS to end it, and
+`result` is what came of it: `ack` or `nak` from the NAS, `timeout` when it did not answer, `unreachable` when there is no
+address to ask. In the Compose stack nothing plays the
+NAS, so it is always `timeout`.
+
+<Callout type="note" title="An empty list on a new cluster">
+A new cluster needs about a minute after its first start until it keeps sessions by user name. A session that began
+before that is found by name after its next Interim; until then the answer is `{"sessions":[]}`.
+</Callout>
+
+A user of another virtual server needs `&virtual-server=<name>`. One exact session is reached with
+`?session-key=<key>`, the `session_key` the exports store with it. When a NAS has lost a session and will never send its
+Stop, `/coa/close?session-key=<key>` closes it in the cluster.
+
+## When it says no
+
+A change is checked before it is stored, the way a start would check it. A refusal names the setting:
+
+```text
+[{"field":"address","message":"invalid prefix length /99"}]
+```
+
+| Status | Meaning |
+|---|---|
+| `401` | the token is missing or wrong |
+| `403` | a virtual server's own token, for something only the full token may do |
+| `404` | there is no such entry, or this token may not see it |
+| `409` | it conflicts: the name is taken, it is still in use, or it comes from the configuration file |
+| `412`, `428` | someone changed it since you read it; `If-Match` is missing |
+| `422` | a setting is wrong; the answer lists each one |
+| `503` | the database, or the cluster, does not answer |
+
+An answer with `"applied": false` was stored, but this server could not use it; it says why, and so does `/state`.
+
+## Keep it safe
+
+- The management port listens on `127.0.0.1` unless you change it. The Compose stack opens it inside its own network.
+- It is plain HTTP. Across a network, put it on one only operators reach, or behind a proxy that adds TLS.
+- Every change is logged with the settings it touched, never with a value or a secret.
+
+Every call with all its fields:
+<a href="https://github.com/radiusward/radiusward-server/blob/v0.6.0/docs/configuration.md#virtual-servers-from-the-configuration-database-server">the
+configuration reference ↗</a>.

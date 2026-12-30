@@ -104,6 +104,14 @@ const edit = `https://github.com/radiusward/radiusward.github.io/edit/main/src/c
 </Base>
 
 <script>
+	// the sidebar is longer than the window: start it where the current page is
+	const sidebar = document.querySelector<HTMLElement>('.docs-sidebar');
+	const here = sidebar?.querySelector<HTMLElement>("nav a[aria-current='page']");
+	if (sidebar && here) {
+		const below = here.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
+		if (below > 0) sidebar.scrollTop = below + sidebar.clientHeight / 2;
+	}
+
 	// copy buttons on code blocks, anchors on headings, the menu collapsed on small screens
 	document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
 		const wrap = document.createElement('div');

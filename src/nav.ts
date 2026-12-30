@@ -43,7 +43,16 @@ export const DOCS_NAV: { label: string; items: Item[] }[] = [
 			{ slug: 'deployment/kubernetes', label: 'Kubernetes' },
 		],
 	},
-	{ label: 'Operate', items: [{ slug: 'operate/overview', label: 'Operating radiusward' }] },
+	{
+		label: 'Operate',
+		items: [
+			{ slug: 'operate/overview', label: 'Operating radiusward' },
+			{ slug: 'operate/virtual-servers', label: 'Virtual servers' },
+			{ slug: 'operate/configuration-database', label: 'Configuration database' },
+			{ slug: 'operate/management-api', label: 'Management API' },
+			{ slug: 'operate/console', label: 'Admin Console' },
+		],
+	},
 	{ label: 'Security', items: [{ slug: 'security/overview', label: 'Security and limitations' }] },
 	{
 		label: 'Community',
@@ -153,6 +162,7 @@ export const MENUS: Menu[] = [
 					{ label: 'Docker', href: '/docs/deployment/docker/', desc: 'The image and the Compose stack' },
 					{ label: 'Kubernetes', href: '/docs/deployment/kubernetes/', desc: 'The Helm chart' },
 					{ label: 'Operating radiusward', href: '/docs/operate/overview/', desc: 'Signals, recovery, upgrades' },
+					{ label: 'Admin Console', href: '/docs/operate/console/', desc: 'The web interface and how to connect it' },
 					{ label: 'Security', href: '/docs/security/overview/', desc: 'Defaults, hardening, limits' },
 				],
 			},

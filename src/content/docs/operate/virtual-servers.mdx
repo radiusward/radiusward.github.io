@@ -1,0 +1,123 @@
+---
+title: "Virtual servers: several networks on one cluster"
+description: "Serve several networks that know nothing of each other from one cluster: each virtual server has ports, NAS clients, secrets, users and certificates of its own. Add one without a restart, and move its port while devices keep working."
+metaTitle: "Virtual RADIUS servers on one cluster"
+metaDescription: "Run several RADIUS services on one radiusward cluster, split by port, each with its own NAS clients, secrets, users and certificates. Add one without a restart."
+source: "docs/adr/0074-virtual-servers.md"
+---
+
+One cluster can serve several networks: your offices, a hotel's guests, a customer. Each is a **virtual server**. The
+**port** a request arrives on decides which virtual server answers it, and nothing in the request itself can change
+that.
+
+A configuration without virtual servers works as before: everything belongs to the one called `default`.
+
+## What each one has of its own
+
+| | |
+|---|---|
+| **Ports** | RADIUS over UDP, and if you want RadSec, DTLS, plain TCP and TACACS+ |
+| **NAS clients and shared secrets** | the same address may be a client of two virtual servers, with a secret in each |
+| **Login decisions** | identity stores, EAP methods and certificate, rules, address pools; or those of `default` |
+| **Proxying** | realms and home servers; or those of `default` |
+| **Certificates and connection limits** | for RadSec, DTLS and TACACS+ over TLS; a flood on one never takes another's connections |
+| **Users** | `alice` in one is not `alice` in another: her sessions are not counted or disconnected together |
+| **An API token** | reaches this virtual server only, for a venue's portal or its own operator |
+
+**Shared** are the cluster, its three members and the export. Every accounting record and every line of the
+authentication log names its virtual server.
+
+<Callout type="note" title="All of the login settings, or none">
+A virtual server with any `auth.*` setting of its own decides with its own settings only. What it leaves out is not
+taken from `default`. One without any uses `default`'s.
+</Callout>
+
+## Add one without a restart
+
+This follows the [quickstart](/docs/start/quickstart/): the Compose stack is running, and `rad` is the alias for
+`radclient` inside it. Every command below was run against release `v0.6.0`.
+
+The new network is a lobby with visitors of its own. Give it a users file and copy it into both RADIUS servers:
+
+```bash
+echo 'visitor Cleartext-Password := "welcome"' > deploy/compose/config/lobby-users
+for s in a b; do
+  docker cp deploy/compose/config/lobby-users radiusward-server-$s-1:/var/lib/radiusward/lobby-users
+done
+```
+
+Then add the virtual server and its NAS client to the file the stack keeps its NAS clients in:
+
+```bash
+cat >> deploy/compose/config/nas-clients.properties <<'EOT'
+
+virtual-server.lobby.accounting.port          = 11813
+virtual-server.lobby.auth.port                = 11812
+virtual-server.lobby.auth.stores              = visitors
+virtual-server.lobby.auth.store.visitors.type = file
+virtual-server.lobby.auth.store.visitors.path = /var/lib/radiusward/lobby-users
+
+nas.lobby-aps.address        = 172.28.0.0/24
+nas.lobby-aps.secret         = lobby-secret
+nas.lobby-aps.virtual-server = lobby
+EOT
+docker kill -s HUP radiusward-server-a-1 radiusward-server-b-1
+docker logs radiusward-server-a-1 2>&1 | grep 'configuration reloaded' | tail -1
+```
+
+```text
+… virtual servers added: lobby; NAS entries added: lobby-aps
+```
+
+A name has lower-case letters, digits and `-`, at most 31 characters. In a real deployment write secrets as
+`${env:LOBBY_SECRET}` rather than in the file.
+
+## See that they are apart
+
+The visitor may log in on the lobby's port, and nobody from the other network can:
+
+```bash
+rad auth --server server-a:11812 --secret lobby-secret --user visitor --password welcome
+rad auth --server server-a:11812 --secret lobby-secret --user alice --password secret
+rad auth --server server-a:1812 --secret testing123 --user visitor --password welcome
+```
+
+The first is an `Access-Accept`, the other two are an `Access-Reject`: `alice` is not in the lobby's store, and
+`visitor` is not in the other one. The secret of one network gets no answer on the ports of the other.
+
+## Move a port
+
+Change the port in the file and reload:
+
+```bash
+sed -i.bak 's/lobby.auth.port .*/lobby.auth.port = 12812/' deploy/compose/config/nas-clients.properties
+docker kill -s HUP radiusward-server-a-1 radiusward-server-b-1
+```
+
+The new port opens and **the old one keeps answering**, so devices can be moved over one by one. `/state` and the
+[management API](/docs/operate/management-api/) show the old port as `draining`, with the requests it still gets. Close
+it when they stop:
+
+```bash
+curl -X POST http://127.0.0.1:9190/virtual-servers/lobby/ports/11812/close \
+    -H "Authorization: Bearer $CONFIG_API_TOKEN"
+```
+
+This call needs `config.api.token`; without the API, a restart closes the old port. If the new port cannot be opened,
+because another program has it, it is reported as `failed` with the reason and tried again every 10 seconds, and the old
+one goes on.
+
+## Before you use it
+
+- **Open the ports** on the way to the servers: firewalls, load balancers, the Compose file. The Helm chart does it for
+  you from `server.virtualServers`.
+- **Some changes need a restart:** the ports, connection limits and certificates of `default`, and turning
+  authentication, RadSec, DTLS, TCP or TACACS+ on or off. A reload that tries one of these is refused, says which
+  setting it was, and changes nothing.
+- **Renaming is removing and adding:** open sessions stay under the old name until they end.
+- **It is separation by configuration, not by process.** All virtual servers run in the same RADIUS servers and share
+  their processor and memory. Two customers who must not share a machine need two clusters.
+
+Every setting: <a href="https://github.com/radiusward/radiusward-server/blob/v0.6.0/docs/configuration.md#virtual-servers-server">the configuration
+reference ↗</a>. Keep virtual servers in a database instead of a file:
+[the configuration database](/docs/operate/configuration-database/).
