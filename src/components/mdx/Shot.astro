@@ -1,0 +1,14 @@
+---
+// Copyright 2026 The radiusward Authors
+// SPDX-License-Identifier: Apache-2.0
+// A screenshot of the console, 2000 × 1250; a click opens it in full size.
+interface Props { src: string; alt: string; caption: string; }
+const { src, alt, caption } = Astro.props;
+---
+<figure class="shot">
+	<a href={src} target="_blank" rel="noopener"><img src={src} width="2000" height="1250" loading="lazy" alt={alt} /></a>
+	<figcaption>{caption} Click to enlarge.</figcaption>
+</figure>
+<style>
+	a { display: block; cursor: zoom-in; }
+</style>

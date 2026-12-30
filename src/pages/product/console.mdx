@@ -1,0 +1,72 @@
+---
+layout: ../../layouts/Product.astro
+name: "Admin Console"
+title: "See why a login failed, without reading logs."
+description: "The Admin Console is a web interface for the people who run radiusward. It shows what needs attention, who is online and why a login was refused, and lets you change NAS clients, users and certificates without editing files."
+metaTitle: "RADIUS admin console: web UI for logins"
+metaDescription: "An open-source web console for RADIUS: the reason for every refused login, who is online, NAS clients, users, certificates, and an audit log of changes."
+primary: { label: "Build and connect it", href: "/docs/operate/console/" }
+secondary: { label: "Source on GitHub ↗", href: "https://github.com/radiusward/radiusward-console" }
+---
+import Callout from '../../components/mdx/Callout.astro';
+import Shot from '../../components/mdx/Shot.astro';
+
+<Callout type="caution" title="No packaged release yet">
+The console works with radiusward 0.6.0 and is open source under Apache-2.0. It has no release of its own yet: today you
+build it from its repositories.
+</Callout>
+
+## Start with what needs attention
+
+The first page lists what is wrong or soon will be: a certificate about to expire, a home server that does not answer, a
+NAS client that went silent, an export that is behind. Below it are the health of each part and the logins of the last
+hour, today or seven days.
+
+<Shot src="/images/console/overview.webp" alt="The Overview page: three warnings, 172 active sessions, 152 logins in the last hour, 13 percent rejected, and a chart of logins over time" caption="Overview, with demo data." />
+
+## Answer "I cannot log in"
+
+Find the person or the device in the login log. Every refusal has its reason, the access point and what happened before.
+When the reason is not enough, start a trace: the servers record the next logins of that user, device or NAS client step
+by step, and stop by themselves.
+
+<Shot src="/images/console/login-detail.webp" alt="The login log with one refused login opened: wrong password, over PEAP, with the access point, the SSID and three rejects in the hour before" caption="One refused login opened in the login log." />
+
+## See who is online, and end a session
+
+Active sessions shows who is connected, where, since when and with how much traffic. An operator can disconnect or change
+one session, the ones ticked in the list, or all that a filter matches. The console says what each NAS answered.
+
+<Shot src="/images/console/sessions.webp" alt="Active sessions: user, NAS client and SSID, IP address, start time and traffic of each" caption="Active sessions, filtered by SSID, NAS client or virtual server." />
+
+## Renew a certificate before it expires
+
+Certificates shows each one the servers use, where it is used and how many days are left. New ones are uploaded and
+checked here; their keys are stored encrypted and never shown again.
+
+<Shot src="/images/console/certs.webp" alt="Certificates: the servers' own and the trusted CAs, what uses each, and the days left" caption="Certificates, with the days left for each." />
+
+## Everything it covers
+
+| Area | In the console |
+|---|---|
+| **Logins** | the login log with the reason for every decision, traces, a login test without a device |
+| **Sessions and accounting** | who is online, ended sessions, usage, TACACS+ records, CSV export |
+| **Network** | virtual servers, NAS clients with their secrets, realms and address pools |
+| **Users** | people, devices (MAC) and groups of an SQL store, CSV import; an LDAP directory or Active Directory read-only |
+| **TACACS+** | the rules, which one decides for a user, device and command |
+| **Team** | viewers, operators and admins, one-time codes, sign-in through Keycloak or another OpenID Connect provider |
+| **Audit log** | who changed what and when, never a password |
+
+## Files or console, your choice
+
+What you change in the console is kept in the servers' [configuration database](/docs/operate/configuration-database/).
+What you keep in configuration files stays there: the console shows it, marked `file`, and leaves it alone.
+
+The RADIUS servers do not need the console. When it is down, logins and accounting go on.
+
+## Not there yet
+
+- A packaged release.
+- Editing the TACACS+ rules: they are read and checked here, and changed in their file.
+- Captive portals.

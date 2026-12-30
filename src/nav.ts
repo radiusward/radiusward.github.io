@@ -91,7 +91,9 @@ export const MENUS: Menu[] = [
 				items: [
 					{ label: 'Logins', href: '/product/#logins', desc: 'Wi‑Fi, wired 802.1X and VPN, with the users you have' },
 					{ label: 'Session records', href: '/product/#records', desc: 'Accounting confirmed only once it is safe' },
-					{ label: 'TACACS+ device admin', href: '/docs/device-administration/tacacs/', desc: 'Logins and commands on switches, over TLS 1.3 or plain' },
+					{ label: 'TACACS+ device admin', href: '/product/tacacs/', desc: 'Logins and commands on switches, over TLS 1.3 or plain' },
+					{ label: 'Admin Console', href: '/product/console/', desc: 'Why a login failed, who is online, what needs attention' },
+					{ label: 'Java library', href: '/product/embedded/', desc: 'A real RADIUS server inside your JUnit tests' },
 				],
 			},
 			{
@@ -172,7 +174,7 @@ export const MENUS: Menu[] = [
 
 /** The link lists of the footer. */
 export const FOOTER: { title: string; links: [string, string][] }[] = [
-	{ title: 'Product', links: [['Overview', '/product/'], ['Architecture', '/docs/concepts/architecture/'], ['TACACS+', '/docs/device-administration/tacacs/'], ['Is it a fit?', '/docs/start/fit/']] },
+	{ title: 'Product', links: [['Overview', '/product/'], ['Architecture', '/docs/concepts/architecture/'], ['TACACS+', '/product/tacacs/'], ['Admin Console', '/product/console/'], ['Java library', '/product/embedded/'], ['Is it a fit?', '/docs/start/fit/']] },
 	{ title: 'Learn', links: [['Docs', '/docs/'], ['Quickstart', '/docs/start/quickstart/'], ['Develop with it', '/docs/develop/overview/'], ['Security', '/docs/security/overview/']] },
 	{ title: 'Reliability', links: [['When something fails', '/reliability/'], ['Accounting contract', '/docs/reliability/accounting-contract/'], ['Failure behaviour', '/docs/reliability/failure-behaviour/'], ['Test reports ↗', `${REPORTS}/`]] },
 	{ title: 'Project', links: [['GitHub ↗', REPO], ['Releases ↗', `${REPO}/releases`], ['Roadmap', '/docs/community/roadmap/'], ['Contributing', '/docs/community/contributing/']] },

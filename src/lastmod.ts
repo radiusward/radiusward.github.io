@@ -17,6 +17,8 @@ function sources(pathname: string): string[] {
 		case '/docs/':
 			return ['src/pages/docs/index.astro'];
 		default: {
+			const part = pathname.match(/^\/product\/(.+)\/$/);
+			if (part) return [`src/pages/product/${part[1]}.mdx`];
 			const m = pathname.match(/^\/docs\/(.+)\/$/);
 			return m ? [`src/content/docs/${m[1]}.mdx`] : [];
 		}
