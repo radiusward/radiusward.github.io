@@ -12,6 +12,9 @@
   "dependencies": {
     "@astrojs/mdx": "8.1.6",
     "@astrojs/sitemap": "3.7.7",
+    "@fontsource-variable/inter": "6.0.1",
+    "@fontsource-variable/inter-tight": "6.0.1",
+    "@fontsource-variable/jetbrains-mono": "6.0.1",
     "astro": "7.4.14"
   },
   "private": true,

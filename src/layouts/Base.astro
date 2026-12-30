@@ -1,6 +1,10 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
+// variable fonts split by script: a browser fetches only the part a page needs, usually Latin
+import '@fontsource-variable/inter';
+import '@fontsource-variable/inter-tight';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -75,7 +79,7 @@ const structured = [
 	</head>
 	<body>
 		<a class="skip" href="#main">Skip to content</a>
-		<Header section={section} />
+		<Header />
 		<main id="main" tabindex="-1" data-pagefind-body={noindex ? undefined : ''}>
 			<slot />
 		</main>

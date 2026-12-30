@@ -1,51 +1,67 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
-import { REPO, REPORTS, RELEASE, RELEASE_URL } from '../consts';
+import { RELEASE, RELEASE_URL } from '../consts';
+import { FOOTER } from '../nav';
 ---
-<footer class="site-footer">
-	<div class="container footer-grid">
-		<div class="footer-brand">
-			<strong>radiusward</strong>
-			<p>An open-source RADIUS server with replicated accounting.</p>
-			<p class="small"><a href={RELEASE_URL}>{RELEASE.label} {RELEASE.tag}</a></p>
-		</div>
-		<nav aria-label="Product">
-			<strong>Product</strong>
-			<a href="/product/">Overview</a>
-			<a href="/docs/start/fit/">Is it a fit?</a>
-			<a href="/docs/start/quickstart/">Quickstart</a>
-		</nav>
-		<nav aria-label="Reliability">
-			<strong>Reliability</strong>
-			<a href="/docs/reliability/accounting-contract/">Accounting contract</a>
-			<a href="/docs/reliability/failure-behaviour/">Failure behaviour</a>
-			<a href={`${REPORTS}/`}>Test reports ↗</a>
-		</nav>
-		<nav aria-label="Project">
-			<strong>Project</strong>
-			<a href={REPO}>GitHub ↗</a>
-			<a href={`${REPO}/releases`}>Releases ↗</a>
-			<a href="/docs/security/overview/">Security</a>
-			<a href="/docs/community/contributing/">Contributing</a>
-		</nav>
-	</div>
-	<div class="container footer-legal">
-		Code under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; text and images under{' '}
-		<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. No cookies, no tracking.
-	</div>
+<footer>
+  <div class="container top">
+    <div class="about">
+      <a href="/" class="brand"><svg viewBox="0 0 32 36" width="22" height="26" fill="none" aria-hidden="true"><path d="M16 2 29 9.5v16L16 34 3 25.5v-16L16 2Z" stroke="currentColor" stroke-width="2"/><path d="M10 24V12h7a4 4 0 0 1 0 8h-7m7 0 5 5" stroke="currentColor" stroke-width="2.4"/></svg>radiusward</a>
+      <p>Open-source RADIUS and TACACS+, with accounting that is answered only after it is committed.</p>
+      <p class="rel"><a href={RELEASE_URL}>{RELEASE.label} {RELEASE.tag}</a></p>
+    </div>
+    <nav class="cols" aria-label="Footer">
+      {FOOTER.map((c) => (
+        <details open data-fcol>
+          <summary><h2>{c.title}</h2><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></summary>
+          <ul>{c.links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+        </details>
+      ))}
+    </nav>
+  </div>
+  <div class="container legal">
+    <span>Code under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; text and images under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</span>
+    <span>No cookies, no tracking.</span>
+  </div>
 </footer>
+<script>
+  // On a phone the four link lists fold away under their headings; on wider screens they are always open.
+  const lists = [...document.querySelectorAll<HTMLDetailsElement>('[data-fcol]')];
+  const phone = matchMedia('(max-width:640px)');
+  const sync = () => lists.forEach((d) => { d.open = !phone.matches; });
+  sync();
+  phone.addEventListener('change', sync);
+</script>
 <style>
-	.site-footer { margin-top: var(--space-16); border-top: 1px solid var(--color-divider); padding-block: var(--space-10) var(--space-8); font-size: var(--text-sm); }
-	.footer-grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: var(--space-8); }
-	.footer-brand p { margin-top: var(--space-2); color: var(--color-text-muted); max-width: 32ch; }
-	.small { font-size: var(--text-xs); }
-	.small a { color: var(--color-primary); }
-	nav { display: grid; align-content: start; gap: var(--space-2); }
-	nav strong, .footer-brand strong { font-size: var(--text-sm); margin-bottom: var(--space-1); }
-	nav a { color: var(--color-text-muted); }
-	nav a:hover { color: var(--color-primary); }
-	.footer-legal { margin-top: var(--space-8); padding-top: var(--space-5); border-top: 1px solid var(--color-divider); color: var(--color-text-faint); font-size: var(--text-xs); }
-	.footer-legal a { text-decoration: underline; text-underline-offset: 0.2em; }
-	@media (max-width: 760px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-brand { grid-column: 1 / -1; } }
+  footer{border-top:1px solid var(--color-border);padding-block:3.5rem 2rem;margin-top:3rem;background:var(--color-surface-2)}
+  .top{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr);gap:3rem}
+  .brand{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-size:1.05rem}
+  .brand svg{color:var(--color-primary)}
+  .about p{margin-top:.8rem;font-size:.9rem;color:var(--color-text-muted)}
+  .about .rel{font-family:var(--font-code);font-size:.78rem}
+  .about .rel a{color:var(--color-primary)}
+  .cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem;align-items:start}
+  summary{list-style:none;pointer-events:none;margin-bottom:.7rem}
+  summary::-webkit-details-marker{display:none}
+  summary svg{display:none}
+  h2{font-size:.74rem;font-weight:500;font-family:var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-faint)}
+  ul{list-style:none;padding:0;display:grid;font-size:.92rem}
+  li a{display:inline-flex;align-items:center;min-height:34px;color:var(--color-text-muted)}
+  li a:hover{color:var(--color-primary)}
+  .legal a{text-decoration:underline;text-underline-offset:.2em}
+  .legal{color:var(--color-text-faint);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--color-border);font-size:.82rem}
+  @media (max-width:900px){.top{grid-template-columns:1fr;gap:2rem}}
+  @media (max-width:640px){
+    footer{padding-block:2.5rem 1.5rem}
+    .cols{grid-template-columns:minmax(0,1fr);gap:0;border-bottom:1px solid var(--color-border)}
+    details{border-top:1px solid var(--color-border)}
+    summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0;pointer-events:auto;cursor:pointer}
+    summary svg{display:block;color:var(--color-text-faint)}
+    details[open] summary svg{transform:rotate(180deg)}
+    h2{font-size:.82rem;color:var(--color-text)}
+    ul{padding-bottom:.8rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+    li a{min-height:42px}
+    .legal{margin-top:1.5rem;padding-top:0;border-top:0}
+  }
 </style>

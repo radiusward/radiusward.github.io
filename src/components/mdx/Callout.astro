@@ -9,7 +9,7 @@ const { type = 'note', title } = Astro.props;
 	<div><slot /></div>
 </aside>
 <style>
-	.callout { padding: var(--space-4) var(--space-5); border: 1px solid var(--color-border); border-left: 4px solid var(--color-text-faint); border-radius: var(--radius-md); background: var(--color-surface-2); font-size: var(--text-sm); }
+	.callout { padding: var(--space-4) var(--space-5); border-left: 4px solid var(--color-text-faint); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--color-surface-2); font-size: var(--text-sm); }
 	.callout.tip { border-left-color: var(--color-primary); background: var(--color-primary-tint); }
 	.callout.caution { border-left-color: var(--color-caution); background: var(--color-caution-tint); }
 	strong { display: block; margin-bottom: var(--space-1); color: var(--color-text); }
