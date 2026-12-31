@@ -158,8 +158,20 @@ body.locked { overflow: hidden; }
 .page-hero p { margin-top: var(--space-5); max-width: 62ch; color: var(--color-text-muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: var(--space-8); }
 
+/* ---- menus folded away under the header on a small screen (components/fold.ts) ---- */
+.fold > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 46px; font-size: 0.9rem; font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; width: 0.45em; height: 0.45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-30%) rotate(45deg); }
+.fold[open] > summary { color: var(--color-primary); }
+.fold[open] > summary::after { transform: translateY(20%) rotate(-135deg); }
+.fold.floating > .fold-panel { position: absolute; z-index: 1; left: 0; right: 0; top: 100%; max-height: min(70dvh, 34rem); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-3) 1.25rem var(--space-5); border-bottom: 1px solid var(--color-border); background: var(--color-surface); box-shadow: var(--shadow); }
+/* a link to a section stops below the header and the bar under it */
+@media (max-width: 1199px) { html { scroll-padding-top: calc(var(--header-height) + 4.5rem); } }
+
 /* ---- documentation text (MDX) ---- */
 .prose > :is(p, ul, ol, blockquote, h2, h3) { max-width: 72ch; }
+/* a note is small text: as wide as the paragraphs around it, not as wide as the page */
+.prose > .callout { max-width: 43rem; }
 .prose td:first-child { min-width: 9.5rem; }
 .prose :is(th, td):not(:first-child) { min-width: 12rem; }
 .prose .figure-wide { margin-block: var(--space-6); }
@@ -221,6 +233,8 @@ body.locked { overflow: hidden; }
 .prose .shot figcaption { margin-top: var(--space-2); color: var(--color-text-faint); font-size: var(--text-sm); }
 
 @media (max-width: 640px) { :root { --header-height: 60px; } }
+/* fingers need more room than a pointer */
+@media (pointer: coarse) { .copy { min-height: 40px; padding-inline: 0.9rem; } }
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

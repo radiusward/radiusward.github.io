@@ -1,7 +1,7 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
-// The documentation front page: four ways in by what the reader wants, then every section.
+// The documentation front page: four ways in by what the reader wants, then every section as a list of its pages.
 import Base from '../../layouts/Base.astro';
 import DocsMenu from '../../components/DocsMenu.astro';
 import { getCollection } from 'astro:content';
@@ -121,14 +121,25 @@ const paths = [
 	.ways ol { margin: var(--space-4) 0 0; padding-left: var(--space-5); font-size: var(--text-sm); }
 	.ways li + li { margin-top: var(--space-2); }
 	.ways ol a { color: var(--color-primary); font-weight: 700; }
-	.group { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-8); padding-block: var(--space-8); border-top: 1px solid var(--color-divider); }
+	.group { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-8); padding-block: var(--space-6); border-top: 1px solid var(--color-divider); }
 	.group h3 { font-size: var(--text-lg); }
 	.group-head p { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
-	.grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
-	.grid a { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
-	.grid a:hover { border-color: var(--color-primary); }
+	/* the pages of a section: rows in two columns, not cards, because the menu beside them lists the same pages */
+	.grid { display: grid; column-gap: var(--space-8); grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+	.grid a { display: grid; align-content: start; gap: var(--space-1); padding-block: var(--space-3); border-top: 1px solid var(--color-divider); }
+	.grid a:nth-child(-n + 2) { border-top: 0; padding-top: 0; }
+	.grid a:hover strong { color: var(--color-primary); }
 	.grid span { color: var(--color-text-muted); font-size: var(--text-sm); }
 	@media (max-width: 1199px) { .group { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } }
-	@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
-	@media (max-width: 760px) { .group { grid-template-columns: 1fr; gap: var(--space-4); } .ways { grid-template-columns: 1fr; } }
+	@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: 0; } }
+	@media (max-width: 760px) {
+		.ways { grid-template-columns: 1fr; }
+		.all { margin-top: var(--space-12); }
+		.group { padding-block: var(--space-5); gap: var(--space-2); }
+		/* on a phone one line a page: the name only, with room for a finger */
+		.grid { grid-template-columns: minmax(0, 1fr); }
+		.grid a, .grid a:nth-child(-n + 2) { align-content: center; min-height: 46px; padding-block: var(--space-2); border-top: 1px solid var(--color-divider); }
+		.grid a:first-child { border-top: 0; }
+		.grid span { display: none; }
+	}
 </style>

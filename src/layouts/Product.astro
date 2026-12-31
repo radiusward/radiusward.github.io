@@ -50,9 +50,9 @@ const parent = path === '/solutions/'
 				{secondary && <a class="btn" href={secondary.href}>{secondary.label}</a>}
 			</div>
 		</section>
+		{headings.length > 1 && <OnThisPage headings={headings} bar />}
 		<div class:list={['body', { alone: headings.length < 2 }]}>
 			<div class="text">
-				{headings.length > 1 && <OnThisPage headings={headings} folded />}
 				<div class="prose product"><slot /></div>
 			</div>
 			{headings.length > 1 && <OnThisPage headings={headings} />}
@@ -66,6 +66,10 @@ const parent = path === '/solutions/'
 	@media (max-width: 1199px) { .body { grid-template-columns: minmax(0, 60rem); } }
 	.page-hero .breadcrumbs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); font-size: var(--text-sm); color: var(--color-text-faint); }
 	.page-hero .breadcrumbs a:hover { color: var(--color-primary); }
-	.product :global(.cards) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+	.product :global(.cards) { --card-min: 22rem; }
+	@media (max-width: 860px) {
+		.page-hero .breadcrumbs { align-items: center; margin-bottom: var(--space-2); }
+		.page-hero .breadcrumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+	}
 	.product > :global(h2:first-child) { margin-top: 0; }
 </style>

@@ -1,7 +1,8 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
-// The documentation's side menu; on a small screen it folds away under its title.
+// The documentation's side menu. On a small screen it is a bar under the header that stays in view: the menu folds
+// away under its title, and what the page passes in (its "On this page") sits beside it.
 import { DOCS_NAV } from '../nav';
 import { RELEASE, RELEASE_URL } from '../consts';
 interface Props {
@@ -11,8 +12,9 @@ interface Props {
 const { slug } = Astro.props;
 ---
 <aside class="docs-sidebar" aria-label="Documentation" data-pagefind-ignore>
-	<details class="docs-menu" open>
+	<details class="docs-menu fold" data-fold="860" data-fold-wide="open" open>
 		<summary>Documentation menu</summary>
+		<div class="fold-panel">
 		<a class="version" href={RELEASE_URL} title={`${RELEASE.label} ${RELEASE.tag}, ${RELEASE.date}`}>{RELEASE.label} <span>{RELEASE.tag}</span></a>
 		<nav>
 			{DOCS_NAV.map((s) => (
@@ -26,9 +28,13 @@ const { slug } = Astro.props;
 				</>
 			))}
 		</nav>
+		</div>
 	</details>
+	<slot />
 </aside>
+<noscript><style>.docs-menu > .fold-panel { display: block !important; }</style></noscript>
 <script>
+	import './fold';
 	// the sidebar is longer than the window: start it where the current page is
 	const sidebar = document.querySelector<HTMLElement>('.docs-sidebar');
 	const here = sidebar?.querySelector<HTMLElement>("nav a[aria-current='page']");
@@ -36,7 +42,6 @@ const { slug } = Astro.props;
 		const below = here.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
 		if (below > 0) sidebar.scrollTop = below + sidebar.clientHeight / 2;
 	}
-	if (matchMedia('(max-width: 860px)').matches) document.querySelector('.docs-menu')?.removeAttribute('open');
 </script>
 <style>
 	.docs-sidebar { position: sticky; top: calc(var(--header-height) + var(--space-6)); max-height: calc(100dvh - var(--header-height) - var(--space-12)); overflow-y: auto; overscroll-behavior: contain; }
@@ -50,9 +55,16 @@ const { slug } = Astro.props;
 	.docs-sidebar nav a:hover { color: var(--color-text); background: var(--color-surface-2); }
 	.docs-sidebar nav a[aria-current='page'] { color: var(--color-text); background: var(--color-surface-2); box-shadow: inset 2px 0 0 var(--color-primary); font-weight: 700; }
 	.label { color: var(--color-text-faint); font-family: var(--font-code); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+	/* on a wide screen the page's own sections are beside the text, not here */
+	.docs-sidebar :global(.toc-bar) { display: none; }
 	@media (max-width: 860px) {
-		.docs-sidebar { position: static; max-height: none; margin-left: 0; padding-bottom: 0; }
-		.docs-menu { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
-		.docs-menu > summary { display: list-item; font-weight: 700; cursor: pointer; }
+		/* a bar from edge to edge under the header: the menu on the left, "On this page" on the right */
+		.docs-sidebar { top: var(--header-height); z-index: 15; display: flex; justify-content: space-between; gap: var(--space-4); max-height: none; overflow: visible; margin: 0 -1.25rem; padding: 0 1.25rem; border-bottom: 1px solid var(--color-border); background: var(--color-bg); }
+		.docs-menu > summary { display: flex; }
+		/* until the script has folded it, so that the page does not jump while it loads */
+		.docs-menu:not(.floating) > .fold-panel { display: none; }
+		.docs-sidebar :global(.toc-bar) { display: block; position: static; margin: 0; padding: 0; border: 0; background: none; }
+		.docs-sidebar nav a, .version { min-height: 44px; }
+		.version { align-items: center; }
 	}
 </style>

@@ -36,7 +36,7 @@ import { FOOTER } from '../nav';
 <style>
   footer{border-top:1px solid var(--color-border);padding-block:3.5rem 2rem;margin-top:3rem;background:var(--color-surface-2)}
   .top{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr);gap:3rem}
-  .brand{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-size:1.05rem}
+  .brand{display:inline-flex;align-items:center;min-height:44px;gap:.5rem;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-size:1.05rem}
   .brand svg{color:var(--color-primary)}
   .about p{margin-top:.8rem;font-size:.9rem;color:var(--color-text-muted)}
   .about .rel{font-family:var(--font-code);font-size:.78rem}
@@ -49,7 +49,8 @@ import { FOOTER } from '../nav';
   ul{list-style:none;padding:0;display:grid;font-size:.92rem}
   li a{display:inline-flex;align-items:center;min-height:34px;color:var(--color-text-muted)}
   li a:hover{color:var(--color-primary)}
-  .legal a{text-decoration:underline;text-underline-offset:.2em}
+  /* padding on a link inside a sentence gives a finger more to hit without moving the lines */
+  .legal a{padding-block:.75rem;text-decoration:underline;text-underline-offset:.2em}
   .legal{color:var(--color-text-faint);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--color-border);font-size:.82rem}
   @media (max-width:900px){.top{grid-template-columns:1fr;gap:2rem}}
   @media (max-width:640px){
