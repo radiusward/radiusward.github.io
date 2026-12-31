@@ -2,7 +2,8 @@
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
 // Search with Pagefind: a static index built after `astro build`, searched in the browser -- no external service.
-// Opens from the header, with ⌘K / Ctrl+K or with "/".
+// Opens from the header, with ⌘K / Ctrl+K or with "/". It can be narrowed to the documentation or the product pages
+// (the `section` filter that Base.astro gives every page).
 const start = [
   ['/docs/start/quickstart/', 'Quickstart: first accounting', 'Docs'],
   ['/docs/authentication/choosing-a-method/', 'Choosing a method', 'Docs'],
@@ -16,6 +17,11 @@ const start = [
     <input type="search" placeholder="Search the site" aria-label="Search" autocomplete="off" spellcheck="false" data-search-input />
     <button type="button" class="esc" data-search-close>Close</button>
   </div>
+  <div class="tabs" role="group" aria-label="Where to search">
+    <button type="button" class="tab" data-search-in="" aria-pressed="true">All</button>
+    <button type="button" class="tab" data-search-in="Docs" aria-pressed="false">Docs</button>
+    <button type="button" class="tab" data-search-in="Product" aria-pressed="false">Product</button>
+  </div>
   <div class="res" data-search-results aria-live="polite">
     <p class="label">Start here</p>
     <ul>{start.map(([href, title, sec]) => <li><a href={href}><span class="rt">{title}</span><span class="rm">{sec}</span></a></li>)}</ul>
@@ -23,29 +29,55 @@ const start = [
   <p class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></p>
 </dialog>
 <script>
-  type Hit = { url: string; excerpt: string; meta: { title?: string }; sub_results: { title: string; url: string }[] };
-  type Pagefind = { debouncedSearch(q: string): Promise<{ results: { data(): Promise<Hit> }[] } | null> };
+  type Hit = { url: string; excerpt: string; content: string; locations: number[]; meta: Record<string, string>; sub_results: { title: string; url: string }[] };
+  type Pagefind = { debouncedSearch(q: string, options?: { filters?: Record<string, string> }): Promise<{ results: { data(): Promise<Hit> }[] } | null> };
   const dialog = document.querySelector<HTMLDialogElement>('[data-search]')!;
   const input = dialog.querySelector<HTMLInputElement>('[data-search-input]')!;
   const box = dialog.querySelector<HTMLElement>('[data-search-results]')!;
+  const tabs = [...dialog.querySelectorAll<HTMLButtonElement>('[data-search-in]')];
   const initial = box.innerHTML;
   let index: Pagefind | undefined;
   let active = -1;
+  let within = ''; // '' is the whole site, otherwise a section: Docs or Product
 
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   const section = (url: string) => (url.startsWith('/docs/') ? 'Docs' : url.startsWith('/reliability/') ? 'Reliability' : 'Product');
+
+  // Pagefind shortens a word it does not know until something matches. That helps with a typing mistake ("failovr"
+  // finds failover) but not with a word that is nowhere on the site ("qwzxjk" would find the flag -q). So a result
+  // counts only if, for every word asked for, one of the words it matched begins the same way for a good part of it.
+  const parts = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const shared = (a: string, b: string) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+  function matches(hit: Hit, asked: string[]) {
+    const words = hit.content.split(/\s+/);
+    const found = [...new Set([...hit.locations.map((i) => words[i] ?? ''), ...Object.values(hit.meta)].flatMap(parts))];
+    return asked.every((a) => {
+      const need = Math.min(a.length, Math.max(3, Math.ceil(a.length * 0.4)));
+      return found.some((f) => shared(a, f) >= need);
+    });
+  }
+
+  function choose(section: string) {
+    within = section;
+    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.searchIn === section)));
+    render();
+    input.focus();
+  }
 
   async function render() {
     const q = input.value.trim();
     if (!q) { active = -1; box.innerHTML = initial; return; }
     if (!index) return;
-    const found = await index.debouncedSearch(q);
+    const found = await index.debouncedSearch(q, within ? { filters: { section: within } } : {});
     if (!found) return; // a later letter was typed meanwhile
-    const hits = await Promise.all(found.results.slice(0, 10).map((r) => r.data()));
+    const asked = parts(q);
+    const hits = (await Promise.all(found.results.slice(0, 20).map((r) => r.data()))).filter((h) => matches(h, asked)).slice(0, 10);
     if (q !== input.value.trim()) return;
     if (!hits.length) {
       active = -1;
-      box.innerHTML = `<p class="none">Nothing found for “${esc(q)}”. Try a protocol or a setting, for example <em>radsec</em> or <em>eap-tls</em>.</p>`;
+      box.innerHTML = within
+        ? `<p class="none">Nothing found for “${esc(q)}” in ${within === 'Docs' ? 'the documentation' : 'the product pages'}. <button type="button" class="widen" data-search-all>Search the whole site</button></p>`
+        : `<p class="none">Nothing found for “${esc(q)}”. Try a protocol or a setting, for example <em>radsec</em> or <em>eap-tls</em>.</p>`;
       return;
     }
     // the excerpt is Pagefind's own markup: escaped text with <mark> around the words found
@@ -85,6 +117,8 @@ const start = [
   // a click on the backdrop, or on a result that leads to a section of this same page
   dialog.addEventListener('click', (e) => { if (e.target === dialog || (e.target as Element).closest('a')) dialog.close(); });
   input.addEventListener('input', render);
+  tabs.forEach((t) => t.addEventListener('click', () => choose(t.dataset.searchIn ?? '')));
+  box.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-search-all]')) choose(''); });
   dialog.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(active - 1); }
@@ -108,6 +142,10 @@ const start = [
   input::-webkit-search-cancel-button{display:none}
   .esc{min-height:36px;padding:.2rem .7rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);font:500 .8rem var(--font-body);color:var(--color-text-faint);cursor:pointer}
   .esc:hover{color:var(--color-text)}
+  .tabs{display:flex;gap:.4rem;padding:.6rem 1rem;border-bottom:1px solid var(--color-border)}
+  .tab{min-height:34px;padding:.2rem .8rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:none;font:500 .84rem var(--font-body);color:var(--color-text-muted);cursor:pointer}
+  .tab:hover{border-color:var(--color-primary)}
+  .tab[aria-pressed=true]{background:var(--color-text);border-color:var(--color-text);color:var(--color-bg)}
   .res{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:.6rem}
   .res :global(.label){font-size:.72rem;font-weight:500;font-family:var(--font-code);letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-faint);padding:.4rem .6rem}
   .res :global(ul){list-style:none;padding:0;display:grid;gap:2px}
@@ -119,11 +157,13 @@ const start = [
   .res :global(mark){background:none;color:var(--color-primary);font-weight:700}
   .res :global(.sub){padding-left:1.6rem;font-size:.9rem;color:var(--color-text-muted)}
   .res :global(.none){padding:1.2rem .7rem;color:var(--color-text-faint)}
+  .res :global(.widen){margin-left:.3rem;padding:0;border:0;background:none;color:var(--color-primary);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
   .keys{display:flex;gap:1.2rem;padding:.6rem 1.1rem;border-top:1px solid var(--color-border);font-size:.78rem;color:var(--color-text-faint);max-width:none}
   kbd{font:500 .72rem var(--font-code);padding:.1rem .35rem;border:1px solid var(--color-border);border-radius:.25rem;background:var(--color-bg);margin-right:.25rem}
   @media (max-width:640px){
     .search{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
     .keys{display:none}
+    .tab{min-height:40px;padding-inline:1rem}
     .res :global(a){grid-template-columns:minmax(0,1fr)}
     .res :global(.rm){grid-column:1;grid-row:auto;margin-top:.2rem}
   }

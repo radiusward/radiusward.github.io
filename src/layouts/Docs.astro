@@ -47,7 +47,7 @@ const edit = `https://github.com/radiusward/radiusward.github.io/edit/main/src/c
 		<DocsMenu slug={slug}><OnThisPage headings={headings} bar /></DocsMenu>
 
 		<article class="doc">
-			<div class="breadcrumbs"><a href="/docs/">Documentation</a><span>/</span><span>{current?.label ?? title}</span></div>
+			<div class="breadcrumbs" data-pagefind-ignore><a href="/docs/">Documentation</a><span>/</span><span>{current?.label ?? title}</span></div>
 			{current && <span class="eyebrow">{current.section}</span>}
 			<h1>{title}</h1>
 			<p class="lead">{description}</p>

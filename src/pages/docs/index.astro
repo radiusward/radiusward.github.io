@@ -1,7 +1,8 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
-// The documentation front page: four ways in by what the reader wants, then every section as a list of its pages.
+// The documentation front page. "Get started" in the header leads here: first the two ways to start (run the server,
+// or use it in Java tests), each with what it takes; then two ways to read first; then every section as a list of its pages.
 import Base from '../../layouts/Base.astro';
 import DocsMenu from '../../components/DocsMenu.astro';
 import { getCollection } from 'astro:content';
@@ -21,7 +22,33 @@ const about: Record<string, string> = {
 	Community: 'Building, contributing, and where the project is going.',
 	Reference: 'Every configuration key, metric and alert — in the server repository, next to the code.',
 };
-const paths = [
+// the two ways to start; what each takes is what its first page says (start/quickstart, develop/overview)
+const ways = [
+	{
+		how: 'Docker Compose · about ten minutes',
+		title: 'I want to run it',
+		text: 'A complete cluster on your laptop with Docker, your first session record, your first login — then the platform you deploy on.',
+		need: 'Docker with the Compose plugin, about 2 GB of free memory, and Git. It is a local evaluation, not a production template.',
+		cta: { label: 'Start the quickstart', href: '/docs/start/quickstart/' },
+		then: [
+			{ label: 'First authentication', href: '/docs/start/first-authentication/' },
+			{ label: 'Kubernetes', href: '/docs/deployment/kubernetes/' },
+		],
+	},
+	{
+		how: 'Java · JUnit with Maven or Gradle',
+		title: 'I want to build on it',
+		text: 'A real radiusward inside your JUnit tests for your NAS, portal or billing code, every EAP method from the device side, and your own user directory and accounting store.',
+		need: 'One test dependency, and a GitHub token with the read:packages scope, because the jars are on GitHub Packages. It is for development and tests, not for production.',
+		cta: { label: 'Start with the Java libraries', href: '/docs/develop/overview/' },
+		then: [
+			{ label: 'Test your NAS or application', href: '/docs/develop/testing/' },
+			{ label: 'Plug in your own code', href: '/docs/develop/plugins/' },
+		],
+	},
+];
+// and two ways to read before starting
+const reads = [
 	{
 		title: 'I want to know what it is',
 		text: 'A plain explanation of what radiusward does for a network, who it is for, and when something simpler serves better.',
@@ -32,30 +59,12 @@ const paths = [
 		],
 	},
 	{
-		title: 'I want to run it',
-		text: 'A complete cluster on your laptop with Docker, your first session record, your first login — then the platform you deploy on.',
-		links: [
-			{ label: 'Quickstart: first accounting request', href: '/docs/start/quickstart/' },
-			{ label: 'First authentication', href: '/docs/start/first-authentication/' },
-			{ label: 'Kubernetes', href: '/docs/deployment/kubernetes/' },
-		],
-	},
-	{
 		title: 'I want to know what I can rely on',
 		text: 'Exactly what is promised when a record is confirmed, what each failure does, and the published tests behind every claim.',
 		links: [
 			{ label: 'The accounting contract', href: '/docs/reliability/accounting-contract/' },
 			{ label: 'Failure behaviour', href: '/docs/reliability/failure-behaviour/' },
 			{ label: 'Evidence: tests and benchmarks', href: '/docs/reliability/evidence/' },
-		],
-	},
-	{
-		title: 'I want to build on it',
-		text: 'A real radiusward inside your JUnit tests for your NAS, portal or billing code, every EAP method from the device side, and your own user directory and accounting store.',
-		links: [
-			{ label: 'Develop with radiusward', href: '/docs/develop/overview/' },
-			{ label: 'Test your NAS or application', href: '/docs/develop/testing/' },
-			{ label: 'Plug in your own code', href: '/docs/develop/plugins/' },
 		],
 	},
 ];
@@ -71,11 +80,21 @@ const paths = [
 			server repository; press <button class="kbd" type="button" data-open-search aria-label="Search the documentation (⌘K)">⌘K</button> to search all of it.
 		</p>
 
-		<section class="paths">
+		<section class="paths" id="start">
 			<h2>Start here</h2>
 			<div class="ways">
-				{paths.map((p) => (
-					<article>
+				{ways.map((w) => (
+					<article class="way">
+						<p class="how">{w.how}</p>
+						<h3>{w.title}</h3>
+						<p>{w.text}</p>
+						<p class="need"><strong>You need:</strong> {w.need}</p>
+						<a class="btn btn-primary" href={w.cta.href}>{w.cta.label} →</a>
+						<p class="then"><span>Then</span>{w.then.map((l) => <a href={l.href}>{l.label} →</a>)}</p>
+					</article>
+				))}
+				{reads.map((p) => (
+					<article class="read">
 						<h3>{p.title}</h3>
 						<p>{p.text}</p>
 						<ol>{p.links.map((l) => <li><a href={l.href}>{l.label} →</a></li>)}</ol>
@@ -115,9 +134,20 @@ const paths = [
 	.paths h2, .all { font-size: var(--text-xl); margin-bottom: var(--space-5); }
 	.all { margin-top: var(--space-16); }
 	.ways { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.ways article { padding: var(--space-5) var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 3px 0 var(--color-primary); }
+	.ways article { padding: var(--space-5) var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+	/* the two ways to start stand out from the two ways to read first: a line on top, what it takes, one button */
+	.way { display: flex; flex-direction: column; align-items: flex-start; border-color: var(--color-line); box-shadow: inset 0 3px 0 var(--color-primary); }
+	.how { margin: 0 0 var(--space-3); color: var(--color-primary); font-family: var(--font-code); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+	.need strong { color: var(--color-text); }
+	/* the button and what comes after it sit at the bottom, so that they line up in both cards */
+	.way .btn { margin-top: auto; }
+	.then { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-4); }
+	.then span { grid-row: 1 / span 2; color: var(--color-text-faint); line-height: 40px; }
+	.then a { grid-column: 2; display: flex; align-items: center; min-height: 40px; color: var(--color-primary); font-weight: 700; }
 	.ways h3 { font-size: var(--text-lg); }
-	.ways p { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+	.ways p:not(.how) { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+	.ways p.need { margin-bottom: var(--space-5); }
+	.ways p.then { margin-top: var(--space-3); }
 	.ways ol { margin: var(--space-4) 0 0; padding-left: var(--space-5); font-size: var(--text-sm); }
 	.ways li + li { margin-top: var(--space-2); }
 	.ways ol a { color: var(--color-primary); font-weight: 700; }
@@ -134,6 +164,11 @@ const paths = [
 	@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: 0; } }
 	@media (max-width: 760px) {
 		.ways { grid-template-columns: 1fr; }
+		/* room for a finger on each of the reading links */
+		.ways ol a { display: inline-block; padding-block: 0.65rem; }
+		.ways li + li { margin-top: 0; }
+		.then a { min-height: 44px; }
+		.then span { line-height: 44px; }
 		.all { margin-top: var(--space-12); }
 		.group { padding-block: var(--space-5); gap: var(--space-2); }
 		/* on a phone one line a page: the name only, with room for a finger */
