@@ -32,6 +32,8 @@ const fullTitle = section === 'home' ? shown : `${shown} · radiusward`;
 const summary = metaDescription ?? description;
 const image = new URL('/og.png', Astro.site);
 const site = Astro.site!.toString();
+// what the search can be narrowed to: the documentation, or the pages about the product
+const searchSection = Astro.url.pathname.startsWith('/docs/') ? 'Docs' : 'Product';
 const structured = [
 	{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'radiusward', url: site },
 	...jsonld.map((d) => ({ '@context': 'https://schema.org', ...d })),
@@ -80,7 +82,7 @@ const structured = [
 	<body>
 		<a class="skip" href="#main">Skip to content</a>
 		<Header />
-		<main id="main" tabindex="-1" data-pagefind-body={noindex ? undefined : ''}>
+		<main id="main" tabindex="-1" data-pagefind-body={noindex ? undefined : ''} data-pagefind-filter={noindex ? undefined : `section:${searchSection}`}>
 			<slot />
 		</main>
 		<Footer />
