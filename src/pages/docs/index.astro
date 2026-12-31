@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The documentation front page: four ways in by what the reader wants, then every section.
 import Base from '../../layouts/Base.astro';
+import DocsMenu from '../../components/DocsMenu.astro';
 import { getCollection } from 'astro:content';
 import { DOCS_NAV } from '../../nav';
 const docs = new Map((await getCollection('docs')).map((d) => [d.id, d.data]));
@@ -11,6 +12,8 @@ const about: Record<string, string> = {
 	Concepts: 'How the parts fit together, and why.',
 	Reliability: 'What a confirmation guarantees, what happens when something fails, and the evidence.',
 	Authentication: 'From the credentials and clients you have to the method that fits.',
+	Guides: 'Whole setups step by step, from an empty machine to a login that works.',
+	'Device administration': 'Who logs in to switches and routers, and which commands they may run.',
 	Develop: 'radiusward inside your tests: logins, accounting, EAP and failover against a real server, and your own stores and sinks.',
 	Deployment: 'Docker for an evaluation; Kubernetes for production.',
 	Operate: 'Signals to watch, recovery to practise and upgrades; several networks on one cluster, the management API and the Admin Console.',
@@ -59,6 +62,8 @@ const paths = [
 ---
 <Base title="Documentation" metaTitle="RADIUS server documentation" metaDescription="radiusward docs: run it on Docker or Kubernetes, choose an authentication method, what a confirmation guarantees, operate it, test against it, extend it." description="radiusward documentation: what it is, how to run it on Docker and Kubernetes, which authentication method fits your clients, what a confirmation guarantees, how to operate and secure it, how to test against it and extend it, and how to contribute." section="docs">
 	<div class="container page">
+		<DocsMenu />
+		<div class="main">
 		<span class="eyebrow">Documentation</span>
 		<h1>Everything you need to evaluate, run and operate radiusward.</h1>
 		<p class="intro">
@@ -95,11 +100,13 @@ const paths = [
 				</div>
 			</section>
 		))}
+		</div>
 	</div>
 </Base>
 <style>
-	.page { padding-top: clamp(2.5rem, 6vw, 4rem); }
-	h1 { font-size: var(--text-2xl); max-width: 24ch; }
+	.page { width: min(calc(100% - 2.5rem), var(--docs-wide)); display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; align-items: start; padding-top: var(--space-6); }
+	.main { min-width: 0; padding-top: var(--space-4); }
+	h1 { font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.6rem); max-width: 24ch; }
 	.intro { margin-top: var(--space-5); max-width: 62ch; color: var(--color-text-muted); }
 	.kbd { cursor: pointer; color: inherit; line-height: inherit; }
 	.kbd:hover { border-color: var(--color-primary); color: var(--color-primary); }
@@ -114,12 +121,14 @@ const paths = [
 	.ways ol { margin: var(--space-4) 0 0; padding-left: var(--space-5); font-size: var(--text-sm); }
 	.ways li + li { margin-top: var(--space-2); }
 	.ways ol a { color: var(--color-primary); font-weight: 700; }
-	.group { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-8); padding-block: var(--space-8); border-top: 1px solid var(--color-divider); }
+	.group { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-8); padding-block: var(--space-8); border-top: 1px solid var(--color-divider); }
 	.group h3 { font-size: var(--text-lg); }
 	.group-head p { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
 	.grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 	.grid a { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 	.grid a:hover { border-color: var(--color-primary); }
 	.grid span { color: var(--color-text-muted); font-size: var(--text-sm); }
+	@media (max-width: 1199px) { .group { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } }
+	@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
 	@media (max-width: 760px) { .group { grid-template-columns: 1fr; gap: var(--space-4); } .ways { grid-template-columns: 1fr; } }
 </style>

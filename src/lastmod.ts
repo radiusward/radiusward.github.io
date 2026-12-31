@@ -14,11 +14,13 @@ function sources(pathname: string): string[] {
 			return ['src/pages/product.astro'];
 		case '/reliability/':
 			return ['src/pages/reliability/index.astro', 'src/components/ScenarioDiagram.astro', 'src/data/scenarios.ts'];
+		case '/solutions/':
+			return ['src/pages/solutions/index.mdx'];
 		case '/docs/':
 			return ['src/pages/docs/index.astro'];
 		default: {
-			const part = pathname.match(/^\/product\/(.+)\/$/);
-			if (part) return [`src/pages/product/${part[1]}.mdx`];
+			const part = pathname.match(/^\/(product|solutions)\/(.+)\/$/);
+			if (part) return [`src/pages/${part[1]}/${part[2]}.mdx`];
 			const m = pathname.match(/^\/docs\/(.+)\/$/);
 			return m ? [`src/content/docs/${m[1]}.mdx`] : [];
 		}

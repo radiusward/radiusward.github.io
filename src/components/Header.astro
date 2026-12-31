@@ -201,8 +201,9 @@ const current = MENUS
   .mact .wide{grid-column:1 / -1;color:var(--color-text-faint);border-color:transparent}
 
   @media (max-width:1259px){ .ft,.find kbd{display:none} .find{width:44px;height:44px;padding:0;justify-content:center;border-color:transparent;background:none;color:var(--color-text-muted)} .in{gap:1.2rem} }
-  /* narrow desktop: the two-column panel hangs from the left edge of the bar, so it cannot leave the screen */
-  @media (max-width:1099px){ .theme{display:none} .tl{padding:0 .45rem} .in{gap:1rem} .g2{position:static} .g2 .mega{left:0} }
+  /* narrow desktop: a two-column panel hangs from the left edge of the bar, so it cannot leave the screen */
+  @media (max-width:1099px){ .theme{display:none} .tl{padding:0 .45rem} .in{gap:1rem} }
+  @media (max-width:1279px){ .g2{position:static} .g2 .mega{left:0} }
   @media (max-width:1023px){ .nav{display:none} .burger{display:inline-grid} }
   @media (max-width:640px){ .talk{display:none} }
   @media (max-width:520px){ .cta{display:none} .tools{gap:.15rem} }

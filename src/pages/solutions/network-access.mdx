@@ -1,0 +1,65 @@
+---
+layout: ../../layouts/Product.astro
+name: "Wi-Fi, wired and VPN access"
+title: "One login for Wi-Fi, switch ports and VPN."
+description: "Your access points, switches and VPN gateways ask radiusward who may connect. It checks certificates or passwords against the users you already have, answers with the right VLAN, and goes on when a server fails."
+metaTitle: "802.1X RADIUS server for Wi-Fi, wired and VPN"
+metaDescription: "Open-source RADIUS for 802.1X Wi-Fi, wired ports and VPN: certificates or passwords from Active Directory, LDAP or SQL, VLANs by group, two servers side by side."
+primary: { label: "Try it in 10 minutes", href: "/docs/start/quickstart/" }
+secondary: { label: "Choose a login method", href: "/docs/authentication/choosing-a-method/" }
+---
+import Callout from '../../components/mdx/Callout.astro';
+import Cards from '../../components/mdx/Cards.astro';
+import Card from '../../components/mdx/Card.astro';
+import Shot from '../../components/mdx/Shot.astro';
+
+## Start from what you have
+
+| You have | People and devices log in with |
+|---|---|
+| **Managed laptops and phones** | certificates (EAP-TLS): nothing to type, nothing to phish |
+| **Active Directory** | the domain account, over PEAP; the RADIUS servers do not join the domain |
+| **LDAP or a SQL database** | the password you already store, cleartext or hashed, with the method that fits it |
+| **A VPN gateway** | PAP, CHAP or MS-CHAPv2, with a one-time code as a second factor if you want one |
+
+## The right network for each person
+
+A login can carry an answer: a VLAN, a session time, a filter, or any attribute your devices understand. It comes from
+the person, the group or a rule.
+
+```properties
+auth.store.ad.policy.10.group = Staff
+auth.store.ad.policy.10.reply = Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "120"
+```
+
+You can also limit how many devices a person has online, allow logins only at certain hours, and move or disconnect
+somebody who is already connected.
+
+## When a server fails
+
+You run two or more RADIUS servers and enter both in each device. Each one decides logins by itself: when one is down,
+the device asks the other, and most logins do not need the cluster behind them. When your directory does not answer, the
+servers stay silent instead of refusing people, so the device tries again or asks the next server.
+
+[What fails, and what goes on →](/reliability/)
+
+## Guides
+
+<Cards>
+<Card title="EAP-TLS with your own CA" href="/docs/guides/eap-tls-own-ca/">Certificates instead of passwords, from the first key to locking out a lost laptop.</Card>
+<Card title="Logins with Active Directory" href="/docs/guides/active-directory/">Domain accounts for Wi-Fi and VPN, and a VLAN by group.</Card>
+</Cards>
+
+## See why a login failed
+
+The login log keeps every accept and every refusal with its reason: a wrong password, a revoked certificate, a device
+that does not trust the server. When you need more, a trace follows one user or device step by step.
+The [Admin Console](/product/console/) shows both in the browser.
+
+<Shot src="/images/console/trace.webp" alt="The trace of one Wi-Fi login: request, store, group, EAP, TLS handshake, tunnel and decision, each with a check mark, then the eight rounds with their times" caption="One Wi-Fi login with a domain account, step by step." />
+
+<Callout type="caution" title="Tested with software, not with your access points">
+Every method runs in CI against independent software clients, and Active Directory against Samba. No access point, switch,
+phone or Windows domain controller has been tested by the project, so try yours in a lab first.
+[What has been tested →](/docs/authentication/choosing-a-method/#what-has-been-tested-with-real-clients)
+</Callout>

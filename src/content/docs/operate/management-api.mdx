@@ -34,7 +34,7 @@ within seconds.
 ## Try it
 
 The page about the [configuration database](/docs/operate/configuration-database/#try-it-on-the-compose-stack) starts
-the Compose stack with the API and its tokens. Every command below was run against release `v0.6.0`. Two short names
+the Compose stack with the API and its tokens. Every command below was run against release `v0.6.1`. Two short names
 save typing:
 
 ```bash
@@ -123,11 +123,6 @@ Any RADIUS server reaches any session, because sessions are in the cluster. The 
 address to ask. In the Compose stack nothing plays the
 NAS, so it is always `timeout`.
 
-<Callout type="note" title="An empty list on a new cluster">
-A new cluster needs about a minute after its first start until it keeps sessions by user name. A session that began
-before that is found by name after its next Interim; until then the answer is `{"sessions":[]}`.
-</Callout>
-
 A user of another virtual server needs `&virtual-server=<name>`. One exact session is reached with
 `?session-key=<key>`, the `session_key` the exports store with it. When a NAS has lost a session and will never send its
 Stop, `/coa/close?session-key=<key>` closes it in the cluster.
@@ -159,5 +154,5 @@ An answer with `"applied": false` was stored, but this server could not use it; 
 - Every change is logged with the settings it touched, never with a value or a secret.
 
 Every call with all its fields:
-<a href="https://github.com/radiusward/radiusward-server/blob/v0.6.0/docs/configuration.md#virtual-servers-from-the-configuration-database-server">the
+<a href="https://github.com/radiusward/radiusward-server/blob/v0.6.1/docs/configuration.md#virtual-servers-from-the-configuration-database-server">the
 configuration reference ↗</a>.
