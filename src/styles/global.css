@@ -231,6 +231,9 @@ body.locked { overflow: hidden; }
 .prose .shot { margin-inline: 0; }
 .prose .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .prose .shot figcaption { margin-top: var(--space-2); color: var(--color-text-faint); font-size: var(--text-sm); }
+/* a screenshot of the console is a bright page: on the dark theme it is dimmed a little, and full again under the pointer */
+:root[data-theme='dark'] :is(.shot, .screenshot) img { filter: brightness(0.82); transition: filter 0.2s; }
+:root[data-theme='dark'] :is(.shot, .screenshot):is(:hover, :focus-within) img { filter: none; }
 
 @media (max-width: 640px) { :root { --header-height: 60px; } }
 /* fingers need more room than a pointer */
