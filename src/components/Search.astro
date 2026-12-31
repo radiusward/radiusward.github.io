@@ -120,7 +120,8 @@ const start = [
   tabs.forEach((t) => t.addEventListener('click', () => choose(t.dataset.searchIn ?? '')));
   box.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-search-all]')) choose(''); });
   dialog.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
+    if (e.key === 'Escape') { e.preventDefault(); dialog.close(); } // a search field would only empty itself the first time
+    else if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(active - 1); }
     else if (e.key === 'Enter' && document.activeElement === input) {
       const a = box.querySelectorAll<HTMLAnchorElement>('a')[Math.max(active, 0)];
