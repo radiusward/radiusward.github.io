@@ -1,0 +1,229 @@
+---
+title: "Logins with Active Directory"
+description: "Let people use their domain account for Wi-Fi and VPN: LDAP finds the user and the groups, Netlogon checks the password, and a group decides the VLAN. No Samba, and the RADIUS servers do not join the domain."
+metaTitle: "RADIUS with Active Directory: LDAP, Netlogon"
+metaDescription: "Connect radiusward to Active Directory: LDAP for users and groups, Netlogon for PEAP with MS-CHAPv2, VLANs by group, with every setting and how to test it."
+source: "verifiers/netlogon/README.md"
+---
+import Shot from '../../../components/mdx/Shot.astro';
+
+This guide lets people log in to Wi-Fi and VPN with their domain account. It was run against radiusward 0.6.1 with a
+**Samba** Active Directory domain. The project has not tested a Windows domain controller yet: try it in a lab first.
+
+## Which way to check a password
+
+Active Directory never gives a password or its hash away, so radiusward asks the domain controller. There are two ways:
+
+| Login | LDAP bind | Netlogon |
+|---|---|---|
+| **Wi-Fi with a password** (PEAP or TTLS with MS-CHAPv2) | no | **yes** |
+| **VPN, captive portal** (PAP) | yes | yes |
+| **TTLS with PAP** | yes | yes |
+| **It needs** | a service account | a service account and a computer account per RADIUS server |
+
+Windows and phones use PEAP with MS-CHAPv2, so most networks need Netlogon. In both cases LDAP finds the user, the
+groups and whether the account is disabled.
+
+<Callout type="note" title="Or no password at all">
+[EAP-TLS with certificates](/docs/guides/eap-tls-own-ca/) is the stronger choice for devices you manage. MS-CHAPv2 is an
+old method and safe only inside a tunnel whose server certificate the device checks.
+</Callout>
+
+## 1. Create the accounts
+
+On a domain controller, a user for the searches, without any special rights, and one computer account for **each**
+RADIUS server. For Windows (we have not run these commands ourselves):
+
+```powershell
+New-ADUser -Name svc-radius -AccountPassword (Read-Host -AsSecureString) -PasswordNeverExpires $true -Enabled $true
+foreach ($n in 'RADIUS-A', 'RADIUS-B') {
+    New-ADComputer -Name $n -SamAccountName "$n$" -Enabled $true
+    Set-ADAccountPassword -Identity "$n$" -Reset -NewPassword (Read-Host -Prompt $n -AsSecureString)
+}
+```
+
+For Samba:
+
+```bash
+samba-tool user create svc-radius
+samba-tool computer create RADIUS-A && samba-tool user setpassword 'RADIUS-A$'
+samba-tool computer create RADIUS-B && samba-tool user setpassword 'RADIUS-B$'
+```
+
+Give the computer accounts long random passwords. radiusward does not change them.
+
+<Callout type="note" title="Why one computer account per RADIUS server">
+A domain controller keeps one key per computer account, the newest. Two servers with the same account take it from each
+other: logins become slower, and for up to ten seconds some Wi-Fi logins can fail although the password is right.
+radiusward notices it and writes a warning to its log.
+</Callout>
+
+## 2. Write the settings
+
+In the Compose directory of the [quickstart](/docs/start/quickstart/) stack, with the server certificate from
+[steps 1 to 5 of the EAP-TLS guide](/docs/guides/eap-tls-own-ca/) in `eap/`. Put the CA of your domain controllers'
+certificate into `ad/corp-ca.pem`, and replace `corp.example.com`:
+
+```bash
+mkdir -p ad
+cat > ad/ad.properties <<'EOF'
+# LDAP finds the user and the groups
+auth.stores = ad
+auth.store.ad.type = ldap
+auth.store.ad.url = ldaps://dc1.corp.example.com
+auth.store.ad.tls.ca = /etc/radiusward/ad/corp-ca.pem
+auth.store.ad.bind.dn = CN=svc-radius,CN=Users,DC=corp,DC=example,DC=com
+auth.store.ad.bind.password = ${env:LDAP_PASSWORD}
+auth.store.ad.base.dn = DC=corp,DC=example,DC=com
+auth.store.ad.verifier = dc
+
+# the domain controller checks the password over Netlogon
+auth.verifiers = dc
+auth.verifier.dc.type = netlogon
+auth.verifier.dc.server = dc1.corp.example.com
+auth.verifier.dc.domain = CORP
+auth.verifier.dc.machine.account = ${env:NETLOGON_MACHINE_ACCOUNT}
+auth.verifier.dc.machine.password = ${env:NETLOGON_MACHINE_PASSWORD}
+
+# PEAP with MS-CHAPv2
+auth.eap.methods = peap
+auth.eap.tls.certificate = /etc/radiusward/eap/server.pem
+auth.eap.tls.key = /etc/radiusward/eap/server.key
+
+# who may log in, and what a group gets
+auth.store.ad.group.nested = true
+auth.store.ad.require.groups = Staff
+auth.store.ad.policy.10.group = VPN Users
+auth.store.ad.policy.10.reply = Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "120"
+EOF
+```
+
+- **`require.groups`** lets only members of these groups in. Leave it out to let in everybody with an account.
+- **`policy.10`** puts members of `VPN Users` into VLAN 120. Add `policy.20` and so on for other groups.
+- **`group.nested`** also counts groups inside groups.
+- **A second domain controller** goes after the first, separated by a space, in both `url` and `server`.
+
+## 3. Start the servers with them
+
+```bash
+cat > ad.yaml <<'EOF'
+x-ad: &ad
+  command: ["server", "--config", "/etc/radiusward/server.properties", "--config", "/etc/radiusward/nas-clients.properties", "--config", "/etc/radiusward/ad/ad.properties"]
+  volumes: ["./ad:/etc/radiusward/ad:ro", "./eap:/etc/radiusward/eap:ro"]
+services:
+  server-a:
+    <<: *ad
+    environment:
+      LDAP_PASSWORD: ${LDAP_PASSWORD:?}
+      NETLOGON_MACHINE_ACCOUNT: RADIUS-A$$
+      NETLOGON_MACHINE_PASSWORD: ${NETLOGON_PASSWORD_A:?}
+  server-b:
+    <<: *ad
+    environment:
+      LDAP_PASSWORD: ${LDAP_PASSWORD:?}
+      NETLOGON_MACHINE_ACCOUNT: RADIUS-B$$
+      NETLOGON_MACHINE_PASSWORD: ${NETLOGON_PASSWORD_B:?}
+EOF
+
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.6.1
+export LDAP_PASSWORD='…' NETLOGON_PASSWORD_A='…' NETLOGON_PASSWORD_B='…'
+docker compose -f compose.yaml -f ad.yaml up -d --wait
+```
+
+The servers must reach the domain controllers on TCP 636 (LDAPS), 135 and the port Netlogon answers on, by default one
+of 49152 to 65535.
+
+## 4. Test a password
+
+```bash
+alias rad='docker compose -f compose.yaml run --rm tools'
+rad auth --server server-a:1812 --secret testing123 --user alice --password '…'
+rad auth --server server-a:1812 --secret testing123 --user 'CORP\alice' --password '…' --method mschapv2
+```
+
+```text
+Received Access-Accept id=127 length=55
+  Tunnel-Type = VLAN
+  Tunnel-Medium-Type = IEEE-802
+  Tunnel-Private-Group-Id = "120"
+```
+
+`alice`, `CORP\alice` and `alice@corp.example.com` are the same person. Somebody outside `Staff` and a disabled account
+get an Access-Reject.
+
+## 5. Test Wi-Fi
+
+PEAP as a laptop does it, with the client container of the EAP-TLS guide:
+
+```bash
+cat > ca/peap.conf <<'EOF'
+network={
+    key_mgmt=WPA-EAP
+    eap=PEAP
+    phase2="auth=MSCHAPV2"
+    anonymous_identity="anonymous"
+    identity="alice@corp.example.com"
+    password="…"
+    ca_cert="/ca/ca.pem"
+    domain_match="radius.example.com"
+}
+EOF
+
+docker run -d --name wifi-client --network radiusward_radius -v "$PWD/ca:/ca:ro" debian:trixie-slim sleep infinity
+docker exec wifi-client sh -c 'apt-get -qq update && apt-get -qq install -y eapoltest' > /dev/null 2>&1
+docker exec wifi-client eapol_test -c /ca/peap.conf -a 172.28.0.20 -s testing123 | tail -1
+docker exec wifi-client eapol_test -c /ca/peap.conf -a 172.28.0.21 -s testing123 | tail -1
+```
+
+```text
+SUCCESS
+SUCCESS
+```
+
+Test both servers: each has its own computer account.
+
+The [Admin Console](/docs/operate/console/) shows who decided a login and what the device got:
+
+<Shot src="/images/console/login-ad.webp" alt="The login log with one login opened: alice, accepted over PEAP, decided by the store ad and the group VPN Users, the device got VLAN 120" caption="A domain login in the login log: found in Active Directory, in the group VPN Users, sent to VLAN 120." />
+
+A device set up as above calls itself `anonymous` outside the tunnel, and the log and traces show that name. Look for
+the device's MAC address instead.
+
+## When it does not work
+
+The reason is in the log of the RADIUS server, `docker logs radiusward-server-a-1`:
+
+| You see | It means |
+|---|---|
+| no answer, and `ldap store ad unreachable` | the server cannot reach the domain controller, or does not trust its certificate: check the name in `url` and `corp-ca.pem` |
+| no answer, and `NetrServerAuthenticate3: NTSTATUS 0xC0000022` | the computer account's name or password is wrong |
+| `verifier dc cannot check this method (MS-CHAPv2)` | the password is checked by LDAP bind, which cannot do MS-CHAPv2 |
+| `another client uses the computer account` | two servers share a computer account: see step 1 |
+| `VPN` works, Wi-Fi is refused with the right password | the domain does not allow MS-CHAPv2; Samba: `ntlm auth = mschapv2-and-ntlmv2-only` |
+
+When no domain controller answers, the RADIUS servers stay silent instead of refusing people, and the access point tries
+its next server.
+
+## Without Netlogon
+
+If you only need PAP, for a VPN for example, leave out the computer accounts and check the password by LDAP bind.
+Replace the Netlogon part and the PEAP part of `ad.properties` with:
+
+```properties
+auth.verifiers = dc
+auth.verifier.dc.type = ldap
+auth.verifier.dc.url = ldaps://dc1.corp.example.com
+auth.verifier.dc.tls.ca = /etc/radiusward/ad/corp-ca.pem
+auth.verifier.dc.bind.dn = CN=svc-radius,CN=Users,DC=corp,DC=example,DC=com
+auth.verifier.dc.bind.password = ${env:LDAP_PASSWORD}
+auth.verifier.dc.base.dn = DC=corp,DC=example,DC=com
+```
+
+## Clean up
+
+```bash
+docker rm -f wifi-client
+docker compose -f compose.yaml -f ad.yaml down -v
+```
+
+Entra ID alone, without domain controllers, does not work: it has neither LDAP nor Netlogon.

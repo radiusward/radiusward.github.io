@@ -35,7 +35,7 @@ taken from `default`. One without any uses `default`'s.
 ## Add one without a restart
 
 This follows the [quickstart](/docs/start/quickstart/): the Compose stack is running, and `rad` is the alias for
-`radclient` inside it. Every command below was run against release `v0.6.0`.
+`radclient` inside it. Every command below was run against release `v0.6.1`.
 
 The new network is a lobby with visitors of its own. Give it a users file and copy it into both RADIUS servers:
 
@@ -118,6 +118,6 @@ one goes on.
 - **It is separation by configuration, not by process.** All virtual servers run in the same RADIUS servers and share
   their processor and memory. Two customers who must not share a machine need two clusters.
 
-Every setting: <a href="https://github.com/radiusward/radiusward-server/blob/v0.6.0/docs/configuration.md#virtual-servers-server">the configuration
+Every setting: <a href="https://github.com/radiusward/radiusward-server/blob/v0.6.1/docs/configuration.md#virtual-servers-server">the configuration
 reference ↗</a>. Keep virtual servers in a database instead of a file:
 [the configuration database](/docs/operate/configuration-database/).

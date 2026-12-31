@@ -1,8 +1,9 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
-// A page about one part of the product, written in MDX under src/pages/product/.
+// A page about one part of the product or one use of it, written in MDX under src/pages/product/ and solutions/.
 import Base from './Base.astro';
+import OnThisPage from '../components/OnThisPage.astro';
 
 interface Props {
 	frontmatter: {
@@ -15,8 +16,15 @@ interface Props {
 		primary: { label: string; href: string };
 		secondary?: { label: string; href: string };
 	};
+	headings: { depth: number; slug: string; text: string }[];
 }
 const { name, title, description, metaTitle, metaDescription, primary, secondary } = Astro.props.frontmatter;
+const headings = Astro.props.headings.filter((h) => h.depth === 2);
+// the page above this one; the Solutions page itself is below the home page
+const path = Astro.url.pathname;
+const parent = path === '/solutions/'
+	? { name: 'Home', href: '/' }
+	: path.startsWith('/solutions/') ? { name: 'Solutions', href: '/solutions/' } : { name: 'Product', href: '/product/' };
 ---
 <Base
 	title={title}
@@ -27,14 +35,14 @@ const { name, title, description, metaTitle, metaDescription, primary, secondary
 	jsonld={[{
 		'@type': 'BreadcrumbList',
 		itemListElement: [
-			{ '@type': 'ListItem', position: 1, name: 'Product', item: new URL('/product/', Astro.site).toString() },
+			{ '@type': 'ListItem', position: 1, name: parent.name, item: new URL(parent.href, Astro.site).toString() },
 			{ '@type': 'ListItem', position: 2, name, item: new URL(Astro.url.pathname, Astro.site).toString() },
 		],
 	}]}
 >
 	<div class="container">
 		<section class="page-hero full-bleed">
-			<div class="breadcrumbs"><a href="/product/">Product</a><span>/</span><span>{name}</span></div>
+			<div class="breadcrumbs"><a href={parent.href}>{parent.name}</a><span>/</span><span>{name}</span></div>
 			<h1>{title}</h1>
 			<p>{description}</p>
 			<div class="actions">
@@ -42,11 +50,20 @@ const { name, title, description, metaTitle, metaDescription, primary, secondary
 				{secondary && <a class="btn" href={secondary.href}>{secondary.label}</a>}
 			</div>
 		</section>
-		<div class="prose product"><slot /></div>
+		<div class:list={['body', { alone: headings.length < 2 }]}>
+			<div class="text">
+				{headings.length > 1 && <OnThisPage headings={headings} folded />}
+				<div class="prose product"><slot /></div>
+			</div>
+			{headings.length > 1 && <OnThisPage headings={headings} />}
+		</div>
 	</div>
 </Base>
 <style>
-	.product { max-width: 60rem; padding-block: var(--space-10) var(--space-16); }
+	.body { display: grid; grid-template-columns: minmax(0, 60rem) 13rem; justify-content: space-between; gap: 3rem; align-items: start; padding-block: var(--space-10) var(--space-16); }
+	.body.alone { grid-template-columns: minmax(0, 60rem); }
+	.text { min-width: 0; }
+	@media (max-width: 1199px) { .body { grid-template-columns: minmax(0, 60rem); } }
 	.page-hero .breadcrumbs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); font-size: var(--text-sm); color: var(--color-text-faint); }
 	.page-hero .breadcrumbs a:hover { color: var(--color-primary); }
 	.product :global(.cards) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }

@@ -1,0 +1,19 @@
+---
+layout: ../../layouts/Product.astro
+name: "Solutions"
+title: "What networks use radiusward for."
+description: "One open-source server decides logins and keeps the session records. Start from the job you have; each page says what works today, what you need for it and where the limits are."
+metaTitle: "RADIUS server uses: Wi-Fi, VPN, ISPs"
+metaDescription: "What the open-source radiusward server is used for: 802.1X Wi-Fi and wired networks, VPN, internet providers, TACACS+ on switches, and tests in Java."
+primary: { label: "Try it in 10 minutes", href: "/docs/start/quickstart/" }
+secondary: { label: "Is it a fit?", href: "/docs/start/fit/" }
+---
+import Cards from '../../components/mdx/Cards.astro';
+import Card from '../../components/mdx/Card.astro';
+
+<Cards>
+<Card title="Wi-Fi, wired and VPN" href="/solutions/network-access/">People and devices log in with a certificate or a password, against Active Directory, LDAP or SQL, and get the VLAN of their group.</Card>
+<Card title="Internet providers" href="/solutions/internet-providers/">Session records you can bill from: kept on three servers before they are confirmed, and each session counted once.</Card>
+<Card title="Switches and routers" href="/product/tacacs/">TACACS+ decides who logs in to network equipment and which commands they may run, and records what they ran.</Card>
+<Card title="Tests of your own product" href="/product/embedded/">If you build something that speaks RADIUS, start a real server inside your JUnit test.</Card>
+</Cards>

@@ -26,6 +26,13 @@ export const DOCS_NAV: { label: string; items: Item[] }[] = [
 		],
 	},
 	{ label: 'Authentication', items: [{ slug: 'authentication/choosing-a-method', label: 'Choosing a method' }] },
+	{
+		label: 'Guides',
+		items: [
+			{ slug: 'guides/eap-tls-own-ca', label: 'EAP-TLS with your own CA' },
+			{ slug: 'guides/active-directory', label: 'Logins with Active Directory' },
+		],
+	},
 	{ label: 'Device administration', items: [{ slug: 'device-administration/tacacs', label: 'TACACS+' }] },
 	{
 		label: 'Develop',
@@ -107,6 +114,22 @@ export const MENUS: Menu[] = [
 		],
 	},
 	{
+		label: 'Solutions',
+		href: '/solutions/',
+		match: ['/solutions/'],
+		groups: [
+			{
+				title: 'Use it for',
+				items: [
+					{ label: 'Wi‑Fi, wired and VPN', href: '/solutions/network-access/', desc: 'Certificates or passwords, and a VLAN by group' },
+					{ label: 'Internet providers', href: '/solutions/internet-providers/', desc: 'Session records you can bill from' },
+					{ label: 'Switches and routers', href: '/product/tacacs/', desc: 'Who logs in to them, and what they may run' },
+					{ label: 'Tests of your product', href: '/product/embedded/', desc: 'A real RADIUS server inside JUnit' },
+				],
+			},
+		],
+	},
+	{
 		label: 'Reliability',
 		href: '/reliability/',
 		match: ['/reliability/', '/docs/reliability/'],
@@ -156,6 +179,8 @@ export const MENUS: Menu[] = [
 					{ label: 'Quickstart', href: '/docs/start/quickstart/', desc: 'A cluster on your laptop in ten minutes' },
 					{ label: 'First authentication', href: '/docs/start/first-authentication/', desc: 'Send a login, add a user' },
 					{ label: 'Choosing a method', href: '/docs/authentication/choosing-a-method/', desc: 'Which login method fits your clients' },
+					{ label: 'EAP-TLS with your own CA', href: '/docs/guides/eap-tls-own-ca/', desc: 'Certificates instead of passwords, step by step' },
+					{ label: 'Active Directory', href: '/docs/guides/active-directory/', desc: 'Domain accounts for Wi‑Fi and VPN' },
 				],
 			},
 			{
@@ -175,6 +200,7 @@ export const MENUS: Menu[] = [
 /** The link lists of the footer. */
 export const FOOTER: { title: string; links: [string, string][] }[] = [
 	{ title: 'Product', links: [['Overview', '/product/'], ['Architecture', '/docs/concepts/architecture/'], ['TACACS+', '/product/tacacs/'], ['Admin Console', '/product/console/'], ['Java library', '/product/embedded/'], ['Is it a fit?', '/docs/start/fit/']] },
+	{ title: 'Solutions', links: [['Overview', '/solutions/'], ['Wi‑Fi, wired and VPN', '/solutions/network-access/'], ['Internet providers', '/solutions/internet-providers/']] },
 	{ title: 'Learn', links: [['Docs', '/docs/'], ['Quickstart', '/docs/start/quickstart/'], ['Develop with it', '/docs/develop/overview/'], ['Security', '/docs/security/overview/']] },
 	{ title: 'Reliability', links: [['When something fails', '/reliability/'], ['Accounting contract', '/docs/reliability/accounting-contract/'], ['Failure behaviour', '/docs/reliability/failure-behaviour/'], ['Test reports ↗', `${REPORTS}/`]] },
 	{ title: 'Project', links: [['GitHub ↗', REPO], ['Releases ↗', `${REPO}/releases`], ['Roadmap', '/docs/community/roadmap/'], ['Contributing', '/docs/community/contributing/']] },

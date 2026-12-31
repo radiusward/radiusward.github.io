@@ -6,7 +6,7 @@ metaDescription: "A TACACS+ server in Java: logins from your directory, command 
 source: "docs/tacacs.md"
 ---
 
-export const DOCS = 'https://github.com/radiusward/radiusward-server/blob/v0.6.0/docs';
+export const DOCS = 'https://github.com/radiusward/radiusward-server/blob/v0.6.1/docs';
 
 Network devices ask a TACACS+ server three things: who may log in, which commands a user may run, and they send it a
 record of what was done. radiusward answers all three on the same servers that answer RADIUS, since release
@@ -19,7 +19,7 @@ TACACS+** (port 49), where a shared key only obfuscates the packet body. Plain T
 management network; use TLS where the devices support it.
 
 <Callout type="caution" title="Tried on the Compose stack">
-Every command below was run as written against release `v0.6.0`, with the stack's demo users and keys. They exist for
+Every command below was run as written against release `v0.6.1`, with the stack's demo users and keys. They exist for
 this stack only.
 </Callout>
 
@@ -29,7 +29,7 @@ The [quickstart](/docs/start/quickstart/) has the Compose stack; `compose.tacacs
 RADIUS servers for the stack's network, with the key `tac_plus_key`, the demo users, and a rules file.
 
 ```bash
-export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.6.0
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.6.1
 docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.tacacs.yaml up -d --wait
 alias tac='docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.tacacs.yaml run --rm tools tacacs'
 ```
@@ -103,10 +103,6 @@ The rules file is mounted into the RADIUS servers, so the check runs in one of t
 stack's NAS entry. The exit code is 0 for a permit and 3 for a deny, for scripts.
 
 ## 4. Send an accounting record
-
-A new cluster turns TACACS+ accounting on about a minute after its start, once every member has reported that it supports
-it. Until then this command prints `ERROR (TACACS+ accounting is not active in the cluster yet)`: wait and send it again,
-as a device does.
 
 ```bash
 tac acct --server server-a:4949 --key tac_plus_key --user alice --acct start --arg task_id=1 --arg service=shell

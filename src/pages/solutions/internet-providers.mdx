@@ -1,0 +1,63 @@
+---
+layout: ../../layouts/Product.astro
+name: "Internet providers"
+title: "Session records you can bill from."
+description: "Your broadband gateways report who was online, for how long and how much they used. radiusward confirms a record only when two of three machines have it on disk, counts it once, and writes it to your database."
+metaTitle: "RADIUS accounting for ISPs and broadband"
+metaDescription: "Open-source RADIUS for internet providers: accounting stored on two of three machines before it is confirmed, counted once, IPv4 and IPv6 pools, session limits."
+primary: { label: "Send the first record", href: "/docs/start/quickstart/" }
+secondary: { label: "Read the accounting contract", href: "/docs/reliability/accounting-contract/" }
+---
+import Callout from '../../components/mdx/Callout.astro';
+import Shot from '../../components/mdx/Shot.astro';
+
+## The record that is lost, or counted twice
+
+A gateway sends a record and waits. If the RADIUS server answers and then crashes, the record is gone and nobody will
+send it again. If the answer is lost on the way, the gateway sends the record a second time, perhaps to the other
+server, and it may be counted twice.
+
+radiusward answers only after two of three cluster members have the record on disk. Until then it stays silent, and the
+gateway keeps the record and tries again. A repeated record is recognised, whichever server it reaches.
+
+## What subscribers get
+
+| | |
+|---|---|
+| **Addresses** | IPv4 addresses and IPv6 prefixes from pools, held while the subscriber is online; up to 65,536 per pool |
+| **Limits** | how many sessions a subscriber may have, counted across all RADIUS servers; use per day or month |
+| **Changes while online** | a new speed or a disconnect, sent to the gateway from the console, the command line or an HTTP API |
+| **Wholesale** | realms forwarded to a partner's RADIUS servers, with their accounting |
+
+<Shot src="/images/console/sessions.webp" alt="Active sessions: user, NAS client and SSID, IP address, start time and traffic of each" caption="Who is online, with address, start and traffic. The example data is from a Wi-Fi network." />
+
+## What billing gets
+
+- **One row per session** in PostgreSQL, updated while the session runs. JSON files and Kafka work too.
+- **The history of every update**, if you turn it on.
+- **Time to repair the database.** While it is down, records are still confirmed and wait in the cluster's log; they are
+  written when it is back.
+- **A check for your trial.** The test client notes every record it saw confirmed, and `radiusward admin verify-export`
+  looks each one up in the database.
+
+## Tested at this size
+
+| Test | Result |
+|---|---|
+| **500,000 sessions on Kubernetes**, while the leader is killed, a member is cut off and a machine is emptied | all 739,319 records confirmed, none sent twice; the slowest answer took 2.3 seconds |
+| **2 million sessions** in members of 1 GiB each, under overload | runs every night |
+| **Power loss on all three members** | runs every night: every confirmed record is still there |
+
+The first is one run of November 2026 on a laptop, at about 1,760 requests a second, which was the limit of the load
+generator. [How it is tested, and what that does not show →](/docs/reliability/evidence/)
+
+## Before you decide
+
+<Callout type="caution" title="No gateway has been tested by the project">
+radiusward reads the attributes of Cisco, Juniper, Huawei, MikroTik and other vendors, and its tests use packets we wrote
+for eleven kinds of devices. They are not recordings of real ones. There is no vendor certification and no support
+contract yet. Run it beside your present server first.
+</Callout>
+
+It needs three machines for the cluster and two for the RADIUS servers. If a lost record costs you nothing, a single
+server is simpler. [Is it a fit? →](/docs/start/fit/)
