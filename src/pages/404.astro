@@ -1,18 +1,37 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
+// The page for an address that leads nowhere: the search, and the places most readers were looking for.
 import Base from '../layouts/Base.astro';
+const places = [
+	{ href: '/docs/start/quickstart/', label: 'Quickstart', text: 'A cluster on your laptop, and your first session record.' },
+	{ href: '/docs/', label: 'Documentation', text: 'Every page, by section.' },
+	{ href: '/product/', label: 'Product', text: 'What radiusward does, and where it runs.' },
+	{ href: '/solutions/', label: 'Solutions', text: 'What networks use it for.' },
+	{ href: '/reliability/', label: 'Reliability', text: 'What survives a failure, and the tests behind it.' },
+];
 ---
 <Base title="Page not found" description="This page does not exist." noindex>
 	<div class="container nf">
 		<span class="eyebrow">404</span>
 		<h1>This page does not exist.</h1>
-		<p>It may have moved while the site is being written. Try the <a href="/docs/">documentation</a> or the search (⌘K).</p>
+		<p class="lead">It may have moved while the site is being written. Search for it, or start from one of these pages.</p>
+		<div class="actions">
+			<button class="btn btn-primary" type="button" data-open-search aria-haspopup="dialog">Search the site</button>
+			<a class="btn" href="/">Home</a>
+		</div>
+		<ul>
+			{places.map((p) => <li><a href={p.href}><strong>{p.label} →</strong><span>{p.text}</span></a></li>)}
+		</ul>
 	</div>
 </Base>
 <style>
-	.nf { padding-block: var(--space-20); }
+	.nf { padding-block: var(--space-16) var(--space-20); }
 	h1 { font-size: var(--text-2xl); }
-	p { margin-top: var(--space-4); color: var(--color-text-muted); }
-	a { color: var(--color-primary); text-decoration: underline; }
+	.lead { margin-top: var(--space-4); max-width: 62ch; color: var(--color-text-muted); }
+	ul { max-width: 46rem; margin-top: var(--space-12); padding: 0; list-style: none; border-top: 1px solid var(--color-divider); }
+	li a { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-1) var(--space-6); align-items: baseline; min-height: 48px; padding-block: var(--space-3); border-bottom: 1px solid var(--color-divider); }
+	li a:hover strong { color: var(--color-primary); }
+	li span { color: var(--color-text-muted); font-size: var(--text-sm); }
+	@media (max-width: 560px) { li a { grid-template-columns: minmax(0, 1fr); } }
 </style>

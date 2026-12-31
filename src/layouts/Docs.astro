@@ -44,7 +44,7 @@ const edit = `https://github.com/radiusward/radiusward.github.io/edit/main/src/c
 	]}
 >
 	<div class="container docs-shell">
-		<DocsMenu slug={slug} />
+		<DocsMenu slug={slug}><OnThisPage headings={headings} bar /></DocsMenu>
 
 		<article class="doc">
 			<div class="breadcrumbs"><a href="/docs/">Documentation</a><span>/</span><span>{current?.label ?? title}</span></div>
@@ -160,6 +160,11 @@ const edit = `https://github.com/radiusward/radiusward.github.io/edit/main/src/c
 	.zoom-open { color: var(--color-primary); font-size: var(--text-sm); }
 	@media (max-width: 1199px) { .docs-shell { grid-template-columns: 15rem minmax(0, 1fr); } }
 	@media (max-width: 860px) {
-		.docs-shell { grid-template-columns: 1fr; gap: var(--space-6); }
+		/* the menu is a bar right under the header: no space above it */
+		.docs-shell { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: 0; }
+		.breadcrumbs { align-items: center; margin-bottom: var(--space-3); }
+		.breadcrumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+		.pager { grid-template-columns: minmax(0, 1fr); }
+		.pager .next { grid-column: auto; text-align: left; }
 	}
 </style>
