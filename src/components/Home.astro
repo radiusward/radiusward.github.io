@@ -340,6 +340,33 @@ sessions=10000
 		.band { grid-template-columns: 1fr; }
 		.chips > div { grid-template-columns: 1fr; gap: 0.4rem; }
 	}
+	/* On a phone the page was eleven screens long. Nothing is taken away: the space between sections is smaller, the
+	   diagram's parts sit side by side inside each step, and the two groups of three cards that lead elsewhere
+	   ("built for", "see it survive") are a row to swipe, with the next card showing at the edge. The three problems
+	   stay one under the other: they are the argument of the page. */
+	@media (max-width: 40rem) {
+		.home { --gap: 2.75rem; }
+		.hero { gap: 1.75rem; padding-block: 2rem 2.5rem; }
+		.problem, .console { padding-block: 2.5rem; }
+		.block > h2 { margin-bottom: 1.3rem; }
+
+		.three { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84%; gap: 0.8rem; margin-inline: -1.25rem; padding: 0 1.25rem 0.5rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 1.25rem; }
+		.three > * { padding: 1.2rem 1.3rem; scroll-snap-align: start; }
+
+		.pairs { gap: 0.8rem; }
+		.pairs > div { padding: 1.1rem 1.25rem; }
+		.modes { gap: 0.8rem; }
+		.modes article { padding: 1.2rem 1.3rem; }
+
+		.flow { gap: 0.8rem; }
+		.col { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0.9rem; }
+		.ct { flex: 1 1 100%; margin-bottom: 0.1rem; }
+		.col:not(.hi) .box { padding: 0.4rem 0.65rem; font-size: 0.88rem; }
+		.hi .box { flex: 1 1 100%; }
+		.arrow { height: 1rem; }
+
+		.band { padding: 1.6rem 1.4rem; }
+	}
 </style>
 
 <script>
