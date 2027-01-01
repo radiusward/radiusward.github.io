@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Copyright 2026 The radiusward Authors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The picture shown when a page of the site is linked in a chat or on social media: public/og.png, 1200 × 630.
+     It repeats the headline of the home page, so draw it again when that changes. From the repository root, after
+     `npm install` (the fonts come from node_modules), with Chrome:
+
+       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+           --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=3000 \
+           --screenshot=public/og.png "file://$PWD/scripts/share-image.html"
+-->
+<html lang="en">
+<meta charset="utf-8">
+<style>
+	@font-face { font-family: 'Inter Tight'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2') format('woff2'); }
+	@font-face { font-family: 'Inter'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
+	@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; src: url('../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); }
+	* { margin: 0; box-sizing: border-box; }
+	html, body { width: 1200px; height: 630px; overflow: hidden; }
+	body { position: relative; padding: 72px 80px 0; background: #f7f6f2; color: #28251d; font-family: 'Inter', sans-serif; border-bottom: 14px solid #01696f; }
+	.brand { display: flex; align-items: center; gap: 18px; font: 700 37px 'Inter Tight', sans-serif; letter-spacing: -0.015em; color: #28251d; }
+	.brand svg { color: #01696f; }
+	h1 { margin-top: 90px; font: 700 61px/1.1 'Inter Tight', sans-serif; letter-spacing: -0.032em; white-space: nowrap; }
+	h1 em { display: block; font-style: normal; color: #01696f; }
+	p { margin-top: 30px; max-width: 1010px; font-size: 30px; line-height: 1.38; color: #5f6360; }
+	footer { position: absolute; left: 80px; bottom: 74px; font: 500 22px 'JetBrains Mono', monospace; color: #01696f; }
+</style>
+<div class="brand">
+	<svg viewBox="0 0 32 36" width="44" height="50" fill="none"><path d="M16 2 29 9.5v16L16 34 3 25.5v-16L16 2Z" stroke="currentColor" stroke-width="2"/><path d="M10 24V12h7a4 4 0 0 1 0 8h-7m7 0 5 5" stroke="currentColor" stroke-width="2.4"/></svg>
+	radiusward
+</div>
+<h1>Network logins and session records <em>that survive a server failure.</em></h1>
+<p>Open-source RADIUS server for Wi-Fi, VPN and subscriber networks. Confirmed only after two of three cluster members store the record.</p>
+<footer>radiusward.com · Apache-2.0 · Java</footer>
+</html>

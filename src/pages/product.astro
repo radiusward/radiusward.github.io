@@ -10,7 +10,7 @@ const DOCS = `${REPO}/blob/main/docs`;
 	<div class="container">
 		<section class="page-hero full-bleed">
 			<span class="eyebrow">The product</span>
-			<h1>One RADIUS server for logins, usage records, and the day a server dies.</h1>
+			<h1>One RADIUS server for logins, session records, and the day a server dies.</h1>
 			<p>
 				radiusward is the RADIUS server your access points, switches, VPN concentrators and broadband gateways talk
 				to. It decides who may connect, keeps a record of every session, and keeps doing both when one of its
@@ -49,7 +49,7 @@ const DOCS = `${REPO}/blob/main/docs`;
 				<p>A device's Start, Interim and Stop records are the usage you bill and the answer to "who had this address at 14:05". radiusward treats them accordingly.</p>
 			</div>
 			<dl>
-				<div><dt>Stored on three servers first</dt><dd>A record is confirmed to the device only after it is written to disk on two of the three cluster members. A crash — even a power loss — of any one of them loses nothing that was confirmed.</dd></div>
+				<div><dt>Stored on the cluster first</dt><dd>A record is confirmed to the device only after it is written to disk on two of the three cluster members. A crash — even a power loss — of any one of them loses nothing that was confirmed.</dd></div>
 				<div><dt>Counted once</dt><dd>A device that retries, after a timeout or a failover, through either RADIUS server, gets the same answer and the session is counted once. The rules are precise enough to be tested, and they are.</dd></div>
 				<div><dt>Whole sessions</dt><dd>Start and Stop land in the same replicated state wherever they arrived; a lost Stop is closed by an idle timeout at the session's last record; a device restart (Accounting‑On/Off) closes its sessions.</dd></div>
 				<div><dt>Delivered to your database</dt><dd>PostgreSQL — one row per session in the column layout billing tools expect, optionally the full event history — JSON‑lines files, or forwarded to another RADIUS server. Written after the confirmation, exactly once, and buffered by the log while the database is down.</dd></div>
@@ -66,8 +66,8 @@ const DOCS = `${REPO}/blob/main/docs`;
 			<dl>
 				<div><dt>Failover in seconds</dt><dd>A failed leader is replaced in about two seconds — within a device's retry window, so logins and records continue without anyone noticing.</dd></div>
 				<div><dt>Metrics, dashboards, alerts</dt><dd>Prometheus metrics on every process, five Grafana dashboards and alert rules that ship with the Helm chart: no leader, export lag, a disk filling up, the backup behind, a certificate about to expire.</dd></div>
-				<div><dt>Recovery built in</dt><dd>A server that lost its disk copies the state from the others and rejoins on its own. A continuous backup outside the cluster restores a cluster that lost two servers at once.</dd></div>
-				<div><dt>Upgrades without downtime</dt><dd>Servers restart one at a time while the cluster keeps its quorum; changes to how records are applied take effect only once every server runs the new version.</dd></div>
+				<div><dt>Recovery built in</dt><dd>A cluster member that lost its disk copies the state from the others and rejoins on its own. A continuous backup outside the cluster restores a cluster that lost two members at once.</dd></div>
+				<div><dt>Upgrades without downtime</dt><dd>Cluster members restart one at a time while the cluster keeps its quorum; changes to how records are applied take effect only once every member runs the new version.</dd></div>
 				<div><dt>When things go wrong</dt><dd>Per‑request traces for a user or a device, an authentication log with the reason for every decision, configuration reload without a restart.</dd></div>
 			</dl>
 		</section>

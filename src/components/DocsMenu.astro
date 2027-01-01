@@ -59,7 +59,7 @@ const { slug } = Astro.props;
 	.docs-sidebar :global(.toc-bar) { display: none; }
 	@media (max-width: 860px) {
 		/* a bar from edge to edge under the header: the menu on the left, "On this page" on the right */
-		.docs-sidebar { top: var(--header-height); z-index: 15; display: flex; justify-content: space-between; gap: var(--space-4); max-height: none; overflow: visible; margin: 0 -1.25rem; padding: 0 1.25rem; border-bottom: 1px solid var(--color-border); background: var(--color-bg); }
+		.docs-sidebar { top: var(--header-shown); transition: top 0.22s ease; z-index: 15; display: flex; justify-content: space-between; gap: var(--space-4); max-height: none; overflow: visible; margin: 0 -1.25rem; padding: 0 1.25rem; border-bottom: 1px solid var(--color-border); background: var(--color-bg); }
 		.docs-menu > summary { display: flex; }
 		/* until the script has folded it, so that the page does not jump while it loads */
 		.docs-menu:not(.floating) > .fold-panel { display: none; }

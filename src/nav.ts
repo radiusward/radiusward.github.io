@@ -5,7 +5,9 @@ import { REPO, REPORTS } from './consts';
 
 type Item = { slug: string; label: string } | { href: string; label: string };
 
-/** The documentation navigation, in reading order; also gives the previous/next links. Items with href lead elsewhere. */
+/** The documentation navigation, in reading order; also gives the previous/next links. Items with href lead elsewhere.
+ *  A group holds at least two pages: a group of one is a heading for a single line. Where a page sits here says nothing
+ *  about its address, which stays as it is. */
 export const DOCS_NAV: { label: string; items: Item[] }[] = [
 	{
 		label: 'Start',
@@ -16,7 +18,7 @@ export const DOCS_NAV: { label: string; items: Item[] }[] = [
 			{ slug: 'start/first-authentication', label: 'First authentication' },
 		],
 	},
-	{ label: 'Concepts', items: [{ slug: 'concepts/architecture', label: 'Architecture' }] },
+	{ label: 'Concepts', items: [{ slug: 'concepts/architecture', label: 'Architecture' }, { slug: 'concepts/glossary', label: 'Glossary' }] },
 	{
 		label: 'Reliability',
 		items: [
@@ -25,17 +27,17 @@ export const DOCS_NAV: { label: string; items: Item[] }[] = [
 			{ slug: 'reliability/evidence', label: 'Evidence: tests and benchmarks' },
 		],
 	},
-	{ label: 'Authentication', items: [{ slug: 'authentication/choosing-a-method', label: 'Choosing a method' }] },
 	{
 		label: 'Guides',
 		items: [
+			{ slug: 'authentication/choosing-a-method', label: 'Choosing a login method' },
 			{ slug: 'guides/eap-tls-own-ca', label: 'EAP-TLS with your own CA' },
 			{ slug: 'guides/active-directory', label: 'Logins with Active Directory' },
-			{ slug: 'guides/moving-from-another-server', label: 'Moving from another RADIUS server' },
 			{ slug: 'guides/radsec', label: 'RadSec: RADIUS over TLS' },
+			{ slug: 'device-administration/tacacs', label: 'TACACS+ for switches and routers' },
+			{ slug: 'guides/moving-from-another-server', label: 'Moving from another RADIUS server' },
 		],
 	},
-	{ label: 'Device administration', items: [{ slug: 'device-administration/tacacs', label: 'TACACS+' }] },
 	{
 		label: 'Develop',
 		items: [
@@ -60,9 +62,9 @@ export const DOCS_NAV: { label: string; items: Item[] }[] = [
 			{ slug: 'operate/configuration-database', label: 'Configuration database' },
 			{ slug: 'operate/management-api', label: 'Management API' },
 			{ slug: 'operate/console', label: 'Admin Console' },
+			{ slug: 'security/overview', label: 'Security and limitations' },
 		],
 	},
-	{ label: 'Security', items: [{ slug: 'security/overview', label: 'Security and limitations' }] },
 	{
 		label: 'Community',
 		items: [

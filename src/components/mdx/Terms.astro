@@ -1,0 +1,26 @@
+---
+// Copyright 2026 The radiusward Authors
+// SPDX-License-Identifier: Apache-2.0
+// One group of the glossary: each term with its explanation and the page that has the whole story (src/glossary.ts).
+import { TERMS } from '../../glossary';
+interface Props { group: 'network' | 'logins' | 'records' | 'cluster'; }
+const terms = TERMS.filter((t) => t.group === Astro.props.group).sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }));
+---
+<dl class="terms">
+	{terms.map((t) => (
+		<div id={t.id}>
+			<dt>{t.term}</dt>
+			<dd>{t.short} {t.more} {t.see && <a class="see" href={t.see}>More →</a>}</dd>
+		</div>
+	))}
+</dl>
+<style>
+	.terms { display: grid; gap: 0; margin: var(--space-4) 0 var(--space-8); border-top: 1px solid var(--color-divider); }
+	.terms > div { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: var(--space-2) var(--space-6); padding: var(--space-4) var(--space-3); border-bottom: 1px solid var(--color-divider); }
+	/* the term somebody arrived at, from a link on another page */
+	.terms > div:target { background: var(--color-primary-soft, var(--color-surface-2)); box-shadow: inset 3px 0 0 var(--color-primary); }
+	dt { font-weight: 600; color: var(--color-text); }
+	dd { margin: 0; color: var(--color-text-muted); }
+	.see { white-space: nowrap; }
+	@media (max-width: 40rem) { .terms > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding-inline: 0; } .terms > div:target { padding-inline: var(--space-3); } }
+</style>

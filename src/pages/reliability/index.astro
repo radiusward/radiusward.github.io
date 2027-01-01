@@ -17,7 +17,7 @@ import { scenarios, MATRIX } from '../../data/scenarios';
 				radiusward is built for — what pauses, what continues, what recovers — and shows the tests behind each answer.
 			</p>
 			<p class="rule"><strong>The one rule:</strong> a session record is confirmed to the device only after it is stored on two of the
-				three servers, and nothing confirmed is lost while two of them are up. Everything below follows from it.</p>
+				three cluster members, and nothing confirmed is lost while two of them are up. Everything below follows from it.</p>
 			<div class="actions">
 				<a class="btn btn-primary" href="/docs/reliability/accounting-contract/">Read the accounting contract →</a>
 				<a class="btn" href={`${REPORTS}/`}>Open the test reports ↗</a>
