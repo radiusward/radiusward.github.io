@@ -32,6 +32,7 @@ export const DOCS_NAV: { label: string; items: Item[] }[] = [
 			{ slug: 'guides/eap-tls-own-ca', label: 'EAP-TLS with your own CA' },
 			{ slug: 'guides/active-directory', label: 'Logins with Active Directory' },
 			{ slug: 'guides/moving-from-another-server', label: 'Moving from another RADIUS server' },
+			{ slug: 'guides/radsec', label: 'RadSec: RADIUS over TLS' },
 		],
 	},
 	{ label: 'Device administration', items: [{ slug: 'device-administration/tacacs', label: 'TACACS+' }] },
@@ -183,6 +184,7 @@ export const MENUS: Menu[] = [
 					{ label: 'EAP-TLS with your own CA', href: '/docs/guides/eap-tls-own-ca/', desc: 'Certificates instead of passwords, step by step' },
 					{ label: 'Active Directory', href: '/docs/guides/active-directory/', desc: 'Domain accounts for Wi‑Fi and VPN' },
 					{ label: 'Moving from another server', href: '/docs/guides/moving-from-another-server/', desc: 'Your users, tables and NAS clients, one access point first' },
+					{ label: 'RadSec', href: '/docs/guides/radsec/', desc: 'RADIUS over TLS between your NAS and the servers' },
 				],
 			},
 			{
