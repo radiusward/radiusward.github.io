@@ -1,0 +1,246 @@
+---
+title: "RadSec: RADIUS over TLS"
+description: "Carry logins and accounting over TLS instead of plain UDP: a small certificate authority, a certificate for the RADIUS servers and one for each NAS, RadSec turned on, a login and an accounting record over it, the connections it refuses, and a certificate renewed without a restart."
+metaTitle: "RadSec setup: RADIUS over TLS, step by step"
+metaDescription: "Set up RadSec (RFC 6614) in radiusward: create certificates, turn on RADIUS over TLS, test a login and accounting, see what is refused, renew a certificate."
+source: "docs/configuration.md"
+---
+RADIUS over UDP protects little: passwords are hidden with the shared secret and MD5, the rest travels as it is. That
+is fine on a network you own end to end, and not across the internet, between sites or to a cloud Wi-Fi controller.
+RadSec (RFC 6614) carries the same RADIUS packets over TLS on TCP port 2083, authentication and accounting on one
+connection, and both sides prove who they are with a certificate. This guide sets it up on the local stack of the
+[quickstart](/docs/start/quickstart/) in about 15 minutes; every command was run against radiusward 0.6.1, with
+radiusward's test client in place of a NAS.
+
+You need Docker, `openssl` (3, or the one of macOS) and the server repository from the quickstart. Everything happens in
+its Compose directory:
+
+```bash
+cd radiusward-server/deploy/compose
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.6.1
+docker compose down
+```
+
+## 1. Certificates: a CA, the servers, one per NAS
+
+A small certificate authority (CA) signs two certificates: one the RADIUS servers show to every NAS, and one for a NAS,
+here a wireless controller at a branch. The file `ca.cnf` says what each may be used for:
+
+```bash
+mkdir -p radsec && cd radsec
+cat > ca.cnf <<'EOF'
+[req]
+distinguished_name = dn
+[dn]
+[root]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,keyCertSign,cRLSign
+[server]
+basicConstraints = CA:FALSE
+keyUsage = digitalSignature
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:radius.example.com
+[nas]
+basicConstraints = CA:FALSE
+keyUsage = digitalSignature
+extendedKeyUsage = clientAuth
+subjectAltName = DNS:wlc.branch-17.example.com
+EOF
+
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout ca.key -out ca.pem -days 3650 \
+  -subj "/CN=Example RadSec CA" -config ca.cnf -extensions root
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout server.key -out server.csr -subj "/CN=radius.example.com"
+openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 397 -extfile ca.cnf -extensions server -out server.pem
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout nas.key -out nas.csr -subj "/CN=wlc.branch-17.example.com"
+openssl x509 -req -in nas.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 397 -extfile ca.cnf -extensions nas -out nas.pem
+chmod 644 server.key nas.key     # the container's user (10001) must read them; outside a test: chown 10001, chmod 400
+openssl verify -CAfile ca.pem server.pem nas.pem
+cd ..
+```
+
+The last command prints `OK` for both. Keep `ca.key` somewhere safe and away from the servers: whoever has it can make
+certificates your servers accept. A NAS that can make its own key and certificate request gives you the request, not
+the key.
+
+## 2. Turn on RadSec
+
+RadSec needs the servers' certificate and key, the CA that NAS certificates must come from, and on each NAS entry
+that may use it, `radsec = true`. `radsec.identity` pins the name its certificate must carry, so a certificate made
+for another device of the same CA is not enough:
+
+```bash
+cat > radsec/radsec.properties <<'EOF'
+radsec.enabled = true
+radsec.certificate = /etc/radiusward/radsec/server.pem
+radsec.key = /etc/radiusward/radsec/server.key
+radsec.ca = /etc/radiusward/radsec/ca.pem
+nas.compose.radsec = true
+nas.compose.radsec.identity = wlc.branch-17.example.com
+EOF
+
+cat > radsec.yaml <<'EOF'
+x-radsec: &radsec
+  command: ["server", "--config", "/etc/radiusward/server.properties", "--config", "/etc/radiusward/nas-clients.properties", "--config", "/etc/radiusward/radsec/radsec.properties"]
+  volumes: ["./config/server.properties:/etc/radiusward/server.properties:ro", "./config/nas-clients.properties:/etc/radiusward/nas-clients.properties:ro", "./config/users:/etc/radiusward/users:ro", "./radsec:/etc/radiusward/radsec:ro"]
+services:
+  server-a: *radsec
+  server-b: *radsec
+EOF
+
+docker compose -f compose.yaml -f radsec.yaml up -d --wait
+docker logs radiusward-server-a-1 2>&1 | grep 'listening for RadSec'
+```
+
+```text
+... RadsecAgent - listening for RadSec on /[0:0:0:0:0:0:0:0]:2083
+```
+
+`compose` is the stack's NAS entry for its own network: a RadSec connection belongs to the entry of the address it
+comes from, as a UDP packet does. On hosts, open TCP port 2083 to your NAS.
+
+## 3. A login and an accounting record over TLS
+
+The test client takes the NAS's certificate and key, and the CA to check the server with. It runs in a container
+beside the servers, with the certificates mounted:
+
+```bash
+alias rs='docker compose run --rm -v "$PWD/radsec:/radsec:ro" tools'
+rs auth --server server-a:2083 --transport radsec --tls-ca /radsec/ca.pem --tls-cert /radsec/nas.pem \
+  --tls-key /radsec/nas.key --user alice --password secret
+rs acct --server server-a:2083 --transport radsec --tls-ca /radsec/ca.pem --tls-cert /radsec/nas.pem \
+  --tls-key /radsec/nas.key --status start --session-id r1 --user alice
+```
+
+```text
+Received Access-Accept id=219 length=52
+  Reply-Message = "Hello, alice"
+...
+Received Accounting-Response id=210 length=20
+```
+
+Inside TLS, RADIUS still has a shared secret, fixed by the standard as `radsec` (RFC 6614 §2.3); the certificates do
+the protecting. The accounting record is committed and exported as any other. The server logs each connection with
+the NAS entry it belongs to:
+
+```bash
+docker logs radiusward-server-a-1 2>&1 | grep 'RadSec connection'
+```
+
+```text
+... RadsecAgent - RadSec connection from /172.28.0.2:52094 for NAS compose
+```
+
+## 4. What is refused
+
+A client without a certificate, one with a certificate of another CA, and one with a certificate of the right CA but
+another name:
+
+```bash
+cd radsec
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout other.key -out other.pem -days 30 \
+  -subj "/CN=wlc.branch-17.example.com" -addext "extendedKeyUsage=clientAuth"
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout lab.key -out lab.csr -subj "/CN=lab-switch.example.com"
+openssl x509 -req -in lab.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -out lab.pem \
+  -extfile <(printf 'extendedKeyUsage=clientAuth\nsubjectAltName=DNS:lab-switch.example.com\n')
+chmod 644 other.key lab.key
+cd ..
+
+rs auth --server server-a:2083 --transport radsec --tls-ca /radsec/ca.pem --user alice --password secret | tail -1
+rs auth --server server-a:2083 --transport radsec --tls-ca /radsec/ca.pem --tls-cert /radsec/other.pem \
+  --tls-key /radsec/other.key --user alice --password secret | tail -1
+rs auth --server server-a:2083 --transport radsec --tls-ca /radsec/ca.pem --tls-cert /radsec/lab.pem \
+  --tls-key /radsec/lab.key --user alice --password secret | tail -1
+```
+
+```text
+radclient: (certificate_required) Received fatal alert: certificate_required
+radclient: Broken pipe
+radclient: (bad_record_mac) Tag mismatch
+```
+
+The first two never finish the TLS handshake (the client reports the second as `certificate_required` or as a broken
+pipe, depending on when the server's refusal reaches it). The third does, because its certificate comes from your CA, but it
+names `lab-switch.example.com`, not the `wlc.branch-17.example.com` its NAS entry asks for: the server closes the
+connection, and the log says which name it wanted:
+
+```bash
+docker logs radiusward-server-a-1 2>&1 | grep refused
+curl -s http://127.0.0.1:9190/metrics | grep 'radsec_total{' | grep -v ' 0$'
+```
+
+```text
+... RadsecAgent - RadSec connection from /172.28.0.2:40932 refused: certificate CN=lab-switch.example.com does not name wlc.branch-17.example.com
+radiusward_server_radsec_total{server="1",result="connections_accepted"} 5
+radiusward_server_radsec_total{server="1",result="handshakes_failed"} 2
+radiusward_server_radsec_total{server="1",result="nas_refused"} 1
+radiusward_server_radsec_total{server="1",result="requests"} 2
+radiusward_server_radsec_total{server="1",result="replies"} 2
+radiusward_server_radsec_total{server="1",result="connections_closed"} 5
+```
+
+`handshakes_failed` rising is a NAS with a certificate your servers do not trust; `nas_refused`, one at an address or
+with a name its NAS entry does not allow.
+
+## 5. Set up the NAS
+
+What a NAS or controller asks for, under names that differ between vendors:
+
+| The NAS asks for | Give it |
+|---|---|
+| Server, port, protocol | each RADIUS server's address, TCP port 2083, RadSec or "RADIUS over TLS" |
+| Shared secret | `radsec` |
+| Its own certificate and key | `nas.pem` and `nas.key`, or the certificate your CA signed for its request |
+| The CA to trust | `ca.pem`, the CA that signed the servers' certificate |
+| The server's name, if it checks it | `radius.example.com`, a name in the servers' certificate |
+
+Give every NAS both RADIUS servers: RadSec connections are long-lived, and a NAS moves to the other server when one
+goes away. A device without RadSec reaches it through a RadSec proxy beside it, such as `radsecproxy`, which takes
+its UDP and speaks TLS onward. To stop a NAS entry's UDP once its RadSec works, set `nas.<name>.udp = false`.
+
+## 6. Renew a certificate
+
+The servers check their certificate, key, CA and CRL files every minute (`radsec.reload`) and load a change without a
+restart; open connections keep going. A new server certificate, as it would be issued before the old one expires:
+
+```bash
+cd radsec
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout server-new.key -out server.csr -subj "/CN=radius.example.com"
+openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 397 -extfile ca.cnf -extensions server -out server-new.pem
+chmod 644 server-new.key
+mv server-new.key server.key && mv server-new.pem server.pem
+cd ..
+sleep 65
+rs auth --server server-a:2083 --transport radsec --tls-ca /radsec/ca.pem --tls-cert /radsec/nas.pem \
+  --tls-key /radsec/nas.key --user alice --password secret | grep Received
+curl -s http://127.0.0.1:9190/metrics | grep -E 'expiry_timestamp_seconds\{.*radsec|radsec_tls_reloads_total\{.*loaded'
+```
+
+```text
+Received Access-Accept id=201 length=52
+radiusward_tls_certificate_expiry_timestamp_seconds{server="1",use="radsec"} 1833105118
+radiusward_server_radsec_tls_reloads_total{server="1",use="radsec",result="loaded"} 1
+```
+
+The first connection after the check loads the new files. The expiry metric is what to alert on: the
+[monitoring](https://github.com/radiusward/radiusward-server/blob/main/docs/operations/monitoring.md) rules warn two weeks
+before it passes, and the [console](/docs/operate/console/) lists certificates about to expire. A change that does not
+load (a key that does not match, a file half copied) keeps the previous certificate and counts `failed`.
+
+## 7. DTLS, revocation and roaming
+
+- **DTLS** (RFC 7360) is RADIUS over TLS on UDP port 2083, for a NAS that speaks it: the same certificates, with
+  `radsec.dtls.enabled = true` and `nas.<name>.dtls = true`. Its shared secret is `radius/dtls`. This guide does not
+  run it.
+- **Revocation**: `radsec.revocation = crl` with `radsec.crl`, or `ocsp`, works as for EAP-TLS; see
+  [locking out a lost laptop](/docs/guides/eap-tls-own-ca/#8-lock-out-a-lost-laptop) for a CRL made and reloaded.
+- **Roaming and proxying**: radiusward forwards realms to home servers over RadSec too, and finds them in DNS
+  (RFC 7585), as roaming federations do: see
+  [proxying](https://github.com/radiusward/radiusward-server/blob/main/docs/configuration.md#proxying-server) in the
+  configuration reference.
+
+## Clean up
+
+```bash
+docker compose -f compose.yaml -f radsec.yaml down -v
+rm -r radsec radsec.yaml
+```
