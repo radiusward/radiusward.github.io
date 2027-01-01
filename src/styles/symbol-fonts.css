@@ -1,0 +1,29 @@
+/* Copyright 2026 The radiusward Authors */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Written by scripts/symbol-fonts.py: do not edit, run the script. The symbols the pages use, from a small file
+   of our own in place of the font packages' large "extra" file. Loaded after the packages' style sheets: of two
+   faces that hold a character, a browser takes the one declared last. */
+@font-face {
+	font-family: 'Inter Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('../assets/fonts/inter-symbols.woff2') format('woff2-variations');
+	unicode-range: U+2010-2012, U+2015, U+2190, U+2192, U+2194-2199, U+21A9-21AA, U+21B3, U+21B5, U+21E7, U+221E, U+2248, U+2260, U+2264-2265, U+2303, U+2318, U+2325, U+238B, U+23CE, U+25A0-25A1, U+25B2, U+25B6, U+25BC, U+25C0, U+25CB, U+25CF, U+2605-2606, U+26A0, U+2713, U+2717;
+}
+@font-face {
+	font-family: 'Inter Tight Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('../assets/fonts/inter-tight-symbols.woff2') format('woff2-variations');
+	unicode-range: U+2010-2012, U+2015, U+2190, U+2192, U+2194-2199, U+21A9-21AA, U+21B3, U+21B5, U+21E7, U+221E, U+2248, U+2260, U+2264-2265, U+2303, U+2318, U+2325, U+238B, U+23CE, U+25A0-25A1, U+25B2, U+25B6, U+25BC, U+25C0, U+25CB, U+25CF, U+2605-2606, U+26A0, U+2713, U+2717;
+}
+@font-face {
+	font-family: 'JetBrains Mono Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 800;
+	src: url('../assets/fonts/jetbrains-mono-symbols.woff2') format('woff2-variations');
+	unicode-range: U+2010, U+2190, U+2192, U+2194-2199, U+21E7, U+221E, U+2248, U+2260, U+2264-2265, U+2303, U+2318, U+2325, U+25A0-25A1, U+25B2, U+25B6, U+25BC, U+25C0, U+25CF, U+26A0, U+2715;
+}

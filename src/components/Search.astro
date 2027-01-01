@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Search with Pagefind: a static index built after `astro build`, searched in the browser -- no external service.
 // Opens from the header, with ⌘K / Ctrl+K or with "/". It can be narrowed to the documentation or the product pages
-// (the `section` filter that Base.astro gives every page).
+// (the `section` filter that Base.astro gives every page). A screen reader hears how many pages were found and, as the
+// arrow keys move, which result is marked: one short line (role="status"), not the whole list read out again.
 const start = [
   ['/docs/start/quickstart/', 'Quickstart: first accounting', 'Docs'],
   ['/docs/authentication/choosing-a-method/', 'Choosing a method', 'Docs'],
@@ -22,10 +23,11 @@ const start = [
     <button type="button" class="tab" data-search-in="Docs" aria-pressed="false">Docs</button>
     <button type="button" class="tab" data-search-in="Product" aria-pressed="false">Product</button>
   </div>
-  <div class="res" data-search-results aria-live="polite">
+  <div class="res" data-search-results>
     <p class="label">Start here</p>
     <ul>{start.map(([href, title, sec]) => <li><a href={href}><span class="rt">{title}</span><span class="rm">{sec}</span></a></li>)}</ul>
   </div>
+  <p class="say" role="status" data-search-status></p>
   <p class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></p>
 </dialog>
 <script>
@@ -35,6 +37,8 @@ const start = [
   const input = dialog.querySelector<HTMLInputElement>('[data-search-input]')!;
   const box = dialog.querySelector<HTMLElement>('[data-search-results]')!;
   const tabs = [...dialog.querySelectorAll<HTMLButtonElement>('[data-search-in]')];
+  const status = dialog.querySelector<HTMLElement>('[data-search-status]')!;
+  const say = (text: string) => { status.textContent = text; };
   const initial = box.innerHTML;
   let index: Pagefind | undefined;
   let active = -1;
@@ -66,7 +70,7 @@ const start = [
 
   async function render() {
     const q = input.value.trim();
-    if (!q) { active = -1; box.innerHTML = initial; return; }
+    if (!q) { active = -1; box.innerHTML = initial; say(''); return; }
     if (!index) return;
     const found = await index.debouncedSearch(q, within ? { filters: { section: within } } : {});
     if (!found) return; // a later letter was typed meanwhile
@@ -78,6 +82,7 @@ const start = [
       box.innerHTML = within
         ? `<p class="none">Nothing found for “${esc(q)}” in ${within === 'Docs' ? 'the documentation' : 'the product pages'}. <button type="button" class="widen" data-search-all>Search the whole site</button></p>`
         : `<p class="none">Nothing found for “${esc(q)}”. Try a protocol or a setting, for example <em>radsec</em> or <em>eap-tls</em>.</p>`;
+      say(box.textContent ?? '');
       return;
     }
     // the excerpt is Pagefind's own markup: escaped text with <mark> around the words found
@@ -86,15 +91,23 @@ const start = [
       return `<li><a href="${esc(h.url)}"><span class="rt">${esc(h.meta.title ?? h.url)}</span><span class="rs">${h.excerpt}</span><span class="rm">${section(h.url)}</span></a>`
         + subs.map((s) => `<a class="sub" href="${esc(s.url)}">↳ ${esc(s.title)}</a>`).join('') + '</li>';
     }).join('') + '</ul>';
-    move(0);
+    move(0, `${hits.length} ${hits.length === 1 ? 'page' : 'pages'} found. `);
   }
 
-  function move(to: number) {
+  // what a screen reader hears for a result: its title and where it is, or for a section of a page, the page it is in
+  function name(a: HTMLAnchorElement) {
+    const text = (e: Element | null | undefined) => (e?.textContent?.trim() ?? '').replace(/[.,;:]+$/, '');
+    if (!a.classList.contains('sub')) return `${text(a.querySelector('.rt'))}, ${text(a.querySelector('.rm'))}`;
+    return `${text(a).replace(/^↳\s*/, '')}, a section of ${text(a.closest('li')?.querySelector('.rt'))}`;
+  }
+
+  function move(to: number, before = '') {
     const links = [...box.querySelectorAll<HTMLAnchorElement>('a')];
     if (!links.length) return;
     active = (to + links.length) % links.length;
     links.forEach((a, i) => a.classList.toggle('on', i === active));
     links[active].scrollIntoView({ block: 'nearest' });
+    say(`${before}${name(links[active])}, ${active + 1} of ${links.length}`);
   }
 
   async function open() {
@@ -141,6 +154,8 @@ const start = [
   .top{display:flex;align-items:center;gap:.7rem;padding:.5rem .6rem .5rem 1.1rem;border-bottom:1px solid var(--color-border);color:var(--color-text-faint)}
   input{flex:1;min-width:0;min-height:48px;border:0;background:none;font:inherit;font-size:1.05rem;color:var(--color-text);outline:none}
   input::-webkit-search-cancel-button{display:none}
+  /* heard, not seen */
+  .say{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .esc{min-height:36px;padding:.2rem .7rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);font:500 .8rem var(--font-body);color:var(--color-text-faint);cursor:pointer}
   .esc:hover{color:var(--color-text)}
   .tabs{display:flex;gap:.4rem;padding:.6rem 1rem;border-bottom:1px solid var(--color-border)}
