@@ -1,0 +1,109 @@
+---
+layout: ../../layouts/Product.astro
+name: "Switches and routers"
+title: "Know who changed what on your switches and routers."
+description: "People log in to network equipment with their own account from your directory, run the commands their group may run, and leave a record that the cluster keeps. radiusward does this with TACACS+, on the servers that answer RADIUS."
+metaTitle: "TACACS+ for switch and router administration"
+metaDescription: "Open-source TACACS+ for network teams: logins from Active Directory, LDAP or SQL, commands allowed by group, and a record of each command kept by a cluster."
+primary: { label: "Try it on your laptop", href: "/docs/device-administration/tacacs/" }
+secondary: { label: "TACACS+ in detail", href: "/product/tacacs/" }
+---
+import Callout from '../../components/mdx/Callout.astro';
+
+## Logins from the users you have
+
+| You have | Administrators log in with |
+|---|---|
+| **Active Directory or LDAP** | their directory account; their groups decide what they may do |
+| **A SQL database** | the users and groups you keep there |
+| **A few administrators** | a users file |
+| **A need for a second factor** | a one-time code after the password |
+
+A device sends the login as PAP, CHAP, MS-CHAP or a typed dialogue. radiusward decides it with the same stores and the
+same login log as a RADIUS login.
+
+## Each group runs what it may
+
+A rules file says which people, on which devices, get which privilege level and which commands:
+
+```text
+commands show-only
+    permit  show .*
+    permit  ping .*
+    deny    .*
+
+group:NetOps    priv-lvl=15  commands=all
+group:Helpdesk  priv-lvl=1   commands=show-only
+```
+
+The first rule whose users and devices match decides, and no match means no. The groups come from your directory, the
+devices from the names you gave them in radiusward. The file is read again when it changes; one with a mistake is not
+used, and the rules before it stay.
+
+Before you change it, ask which rule would decide. The exit code is 0 for a permit and 3 for a deny, so a script can
+ask too:
+
+```bash
+radiusward admin tacacs-check --rules /etc/radiusward/tacacs.rules \
+    --user bob --groups Helpdesk --device sw1 --command 'configure terminal'
+```
+
+```text
+DENY denied by show-only of line 7
+```
+
+## A record of what was done
+
+The device reports each session and each command. It hears SUCCESS only after two of the three cluster members have
+stored the record on disk, as with RADIUS accounting, and a record it sends twice, or to the other server, is kept once.
+
+The records go where your RADIUS records go: PostgreSQL, files or Kafka. In PostgreSQL they are a table you can ask:
+
+```sql
+select record, user_name, task_id, device_id from tacacs_accounting;
+```
+
+```text
+ record | user_name | task_id | device_id
+--------+-----------+---------+-----------
+ start  | alice     | 1       |      1001
+```
+
+The tests kill the leader under TACACS+ load every night and count: each acknowledged record is there exactly once.
+[How it is tested, and what that does not show →](/docs/reliability/evidence/)
+
+## Devices with TLS, and devices without
+
+| | Port | Use it |
+|---|---|---|
+| **TLS 1.3** (RFC 9887) | 300 | wherever the device supports it; a client certificate says which device it is |
+| **Plain** (RFC 8907) | 49 | for devices without TLS, with a shared key, on a protected management network |
+
+<Callout type="note" title="Why TLS matters here">
+Plain TACACS+ only obfuscates its content with a key and MD5. Someone who can listen to the network may learn passwords
+and commands.
+</Callout>
+
+## The servers you run for RADIUS
+
+The servers that answer your RADIUS requests answer TACACS+ too, since release `v0.5.0`: the same users, the same
+cluster and the same export. There is a dashboard for TACACS+ and four alert rules, among them one that fires when
+records are answered with ERROR and not kept.
+
+| You run radiusward on | To turn TACACS+ on |
+|---|---|
+| **Kubernetes** | the [Helm chart](/docs/deployment/kubernetes/) opens ports 300 and 49 on each RADIUS server; the rules are a ConfigMap, reloaded without a restart |
+| **Docker Compose** | one more file, `compose.tacacs.yaml`, as in [the guide](/docs/device-administration/tacacs/) |
+| **systemd** | a drop-in that lets the service open the two ports, and nothing else |
+
+## Before you decide
+
+<Callout type="caution" title="Tested with software, not with your devices">
+Two independent TACACS+ clients, one in Python and one in Go, log in, get commands authorized and send records in every
+build, over TLS and plain. That is software: radiusward is not certified by any device vendor, so try it with one of
+your devices first.
+</Callout>
+
+It needs three machines for the cluster and two for the RADIUS servers. That is a lot for a handful of devices; it fits
+when you run RADIUS on the same servers, or when the record of commands must not be lost.
+[Is it a fit? →](/docs/start/fit/)

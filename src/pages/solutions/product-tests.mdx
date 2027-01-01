@@ -1,0 +1,90 @@
+---
+layout: ../../layouts/Product.astro
+name: "Tests of your product"
+title: "Test what you build against a real RADIUS server."
+description: "If your product speaks RADIUS, its tests need a server that behaves like the real one: it confirms a record only when it is kept, counts a repeated record once, and sometimes does not answer. radiusward starts inside your JUnit test."
+metaTitle: "Test a NAS, portal or billing system with RADIUS"
+metaDescription: "For teams that build a NAS, a captive portal or a billing system: a real open-source RADIUS server inside JUnit tests, with EAP, accounting and failover."
+primary: { label: "Write the first test", href: "/docs/develop/testing/" }
+secondary: { label: "The Java library", href: "/product/embedded/" }
+---
+import Callout from '../../components/mdx/Callout.astro';
+
+## Start from what you build
+
+| You build | Your tests can check |
+|---|---|
+| **A NAS, an access point or a gateway** | that a login is accepted or refused, that a record is sent again while the server is silent, and that a change or a disconnect for a session arrives |
+| **A captive portal or a self-service portal** | the logins it sends, with PAP, CHAP or MS-CHAPv2, and the attributes that come back |
+| **A billing or quota system** | a session from Start to Stop as your store receives it, and a repeated record counted once |
+| **An identity backend** | your user directory behind real logins, also whole EAP logins the way a laptop, a phone or a SIM card makes them |
+
+## A server for each test class
+
+```java
+@Test
+void aSession(EmbeddedRadiusward radius, @Accounting RadiusClient nas) {
+    AccountingSession s = new AccountingSession("s-1").user("alice").callingStationId("aa-bb-cc-dd-ee-ff");
+    assertThat(nas.send(s.start()).orElseThrow().isAcknowledgement()).isTrue();
+
+    AccountingEvent interim = s.interim(Duration.ofMinutes(5), 1_000_000, 4_000_000);
+    nas.send(interim);
+    nas.send(interim.delay(3));                          // the NAS sends it again: counted once
+    nas.send(s.stop(Duration.ofMinutes(10), 2_000_000, 8_000_000, TerminateCause.USER_REQUEST));
+
+    assertThat(radius.awaitAccounting(3))               // what every sink received, in commit order
+            .extracting(ExportEvent::statusType)
+            .containsExactly(1, 3, 2);
+}
+```
+
+The server starts in a few seconds, inside the JVM of the test: no container and no shared test server. It closes when
+the test ends, also when the test fails, and test classes that run in parallel each get their own server and ports.
+
+It is the same code that runs in production, not a mock: it checks passwords, commits accounting records and stays
+silent when it cannot commit one.
+
+## The days that are hard to reproduce
+
+| | From the test |
+|---|---|
+| **The server does not answer** | pause the cluster: nothing is committed, so nothing is confirmed, and your code has to keep the record and send it again |
+| **A cluster member goes down** | start three members and stop the leader; the other two elect a new one |
+| **The majority is gone** | with two of three members stopped, nothing is confirmed until one is back |
+| **A record arrives twice** | it is recognised and applied once |
+
+Members in one JVM stop by closing. What happens when a member crashes or loses power is tested by the project itself,
+with real processes: [failure behaviour →](/docs/reliability/failure-behaviour/)
+
+## Your own code, the same in production
+
+Where users come from and where accounting goes are two small Java interfaces. A class you write against them runs in
+a test with the embedded server and, unchanged, as a plug-in in a cluster.
+
+```java
+@RegisterExtension
+static RadiuswardExtension radius = RadiuswardExtension.configure(b -> b
+        .identityStore(new DirectoryStore(testDirectory))
+        .credentialVerifier(new PasswordService(fakeService))
+        .sink(new BillingSink()));
+```
+
+[Plug in your own code →](/docs/develop/plugins/)
+
+## What you build on
+
+- **Six artifacts are the public API**, among them the JUnit extension, the embedded server and the client. They are
+  kept compatible within a minor version; until 1.0 a minor version may change them, with a note in the release.
+- **The client works against any RADIUS server**, so the same logins can run against a staging cluster.
+- **Apache-2.0**, as the server.
+- **Java 25** and one JVM option, [shown in the docs](/docs/develop/overview/#requirements) for Maven and Gradle.
+- **GitHub Packages today**, which asks for a token even for public packages. Maven Central comes later.
+- **A complete Maven project** that does all of this is
+  [in the server repository ↗](https://github.com/radiusward/radiusward-server/tree/main/testing/embedded-consumer).
+
+## Before you decide
+
+<Callout type="caution" title="For tests, not for production">
+The embedded server keeps everything on one machine and syncs nothing to disk; it says so in its log when it starts.
+Production is the cluster of [the server](/product/).
+</Callout>
