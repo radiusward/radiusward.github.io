@@ -14,11 +14,11 @@ const flow = {
 	<section class="hero">
 		<div class="copy-col">
 		<span class="eyebrow">Open-source Java AAA · RADIUS + TACACS+</span>
-		<h1>Network logins and usage records that <em>survive server failure.</em></h1>
+		<h1>Network logins and session records that <em>survive server failure.</em></h1>
 		<p class="lead">
-			An open-source RADIUS and TACACS+ server for Wi‑Fi, VPN and subscriber networks. It answers an accounting
-			record only after two of its three cluster members have stored it, so a crashed server loses nothing it
-			confirmed.
+			An open-source RADIUS and TACACS+ server for Wi‑Fi, VPN and subscriber networks. It confirms a session
+			record (RADIUS accounting) only after two of its three cluster members have stored it, so a crash loses
+			nothing it confirmed.
 		</p>
 		<div class="actions">
 			<a class="btn btn-primary" href="/docs/start/quickstart/">Try it in 10 minutes →</a>
@@ -58,7 +58,7 @@ sessions=10000
 				<h3>Internet and wireless providers</h3>
 				<p>
 					Your invoice is built on session records. A RADIUS server outage, a lost Stop, or a retransmission counted
-					twice turns into a billing dispute. radiusward keeps every record on three servers and counts each session
+					twice turns into a billing dispute. radiusward keeps every record on three cluster members and counts each session
 					once — through outages and failovers.
 				</p>
 				<a class="go" href="/solutions/internet-providers/">For internet providers →</a>
@@ -89,7 +89,7 @@ sessions=10000
 			<div>
 				<h3>Lost in an outage</h3>
 				<p class="pain">A device sends its session records to the RADIUS server and retries for a while. If the server is down for longer than that, the records — the usage you bill — are gone.</p>
-				<p class="fix"><strong>radiusward:</strong> a record is confirmed only after it is written to disk on two of three servers. A crash of any one of them loses nothing that was confirmed.</p>
+				<p class="fix"><strong>radiusward:</strong> a record is confirmed only after it is written to disk on two of the three cluster members. A crash of any one of them loses nothing that was confirmed.</p>
 			</div>
 			<div>
 				<h3>Counted twice on a retry</h3>
@@ -192,7 +192,7 @@ sessions=10000
 		<div class="three">
 			<a href={`${REPORTS}/linux/`}>
 				<strong>Power loss, partitions, full disks ↗</strong>
-				<span>All three servers lose power at once under load; the network splits; a disk fills up; the database goes away. Nightly, on Linux, with the results published.</span>
+				<span>All three cluster members lose power at once under load; the network splits; a disk fills up; the database goes away. Nightly, on Linux, with the results published.</span>
 			</a>
 			<a href={`${REPORTS}/k8s/`}>
 				<strong>Kubernetes chaos ↗</strong>

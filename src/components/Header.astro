@@ -153,10 +153,36 @@ const current = MENUS
     else panel?.querySelector('button')?.focus();
   });
   matchMedia('(min-width:1024px)').addEventListener('change', (e) => { if (e.matches) toggle(false); });
+
+  // on a small screen the bar gives its room to the page while one reads down, and is back as soon as one scrolls up,
+  // reaches the top, or moves into it with the keyboard; it stays while a menu is open
+  const root = document.documentElement;
+  const small = matchMedia('(max-width: 860px)');
+  const bar = (shown: boolean) => { if (shown) delete root.dataset.bar; else root.dataset.bar = 'away'; };
+  let last = Math.max(0, scrollY);
+  let waiting = false;
+  addEventListener('scroll', () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      waiting = false;
+      const at = Math.max(0, scrollY);
+      const moved = at - last;
+      if (!small.matches || !menu.hidden || at < 80) { bar(true); last = at; return; }
+      if (Math.abs(moved) < 8) return;
+      last = at;
+      if (document.querySelector('details.fold.floating[open]')) return;
+      bar(moved < 0);
+    });
+  }, { passive: true });
+  document.querySelector('.hdr')!.addEventListener('focusin', () => bar(true));
+  small.addEventListener('change', () => bar(true));
 </script>
 <style>
   /* the blur sits on a pseudo-element: backdrop-filter on the header itself would trap the fixed menu inside it */
   .hdr{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--color-border)}
+  /* slid away while a small screen is scrolled down; the script below says when */
+  @media (max-width:860px){.hdr{transition:transform .22s ease}:global(:root[data-bar='away']) .hdr{transform:translateY(-101%)}}
   .hdr::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--color-bg) 94%,transparent);backdrop-filter:blur(12px)}
   .in{display:flex;align-items:stretch;gap:2rem;height:var(--header-height);position:relative}
   .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-size:1.15rem;color:var(--color-text);flex-shrink:0}

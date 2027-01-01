@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import { draftPaths } from './src/drafts.ts';
 import { lastModified } from './src/lastmod.ts';
+import { glossaryLinks } from './src/glossary-links.ts';
 
 const drafts = new Set(draftPaths());
 
@@ -22,6 +24,9 @@ export default defineConfig({
 		}),
 	],
 	markdown: {
+		// Astro's own Markdown processor, with one step more: the first use of a glossary term on a page leads to its
+		// explanation (the pages are MDX, which takes the processor from here)
+		processor: satteri({ hastPlugins: [glossaryLinks] }),
 		shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false },
 	},
 });

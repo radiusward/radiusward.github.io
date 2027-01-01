@@ -92,6 +92,17 @@ const changedShown = changed && new Date(`${changed}T00:00:00Z`).toLocaleDateStr
 
 <script>
 	// copy buttons on code blocks, anchors on headings, the menu collapsed on small screens
+	// "Wrap" breaks long lines so a sample can be read without scrolling sideways; it shows on a sample that is wider
+	// than the page, and the choice holds for every sample and every visit. Copy still gives the lines as written.
+	let wrapped = false;
+	try { wrapped = localStorage.getItem('code-wrap') === '1'; } catch { /* private mode: the choice lasts for this page */ }
+	const applyWrap = () => {
+		document.querySelectorAll('.code-block').forEach((block) => block.classList.toggle('wrap', wrapped));
+		document.querySelectorAll('.wrap-toggle').forEach((t) => t.setAttribute('aria-pressed', String(wrapped)));
+	};
+	const widths = new ResizeObserver((entries) => entries.forEach(({ target }) => {
+		if (!wrapped) target.parentElement?.classList.toggle('wide', target.scrollWidth > target.clientWidth + 1);
+	}));
 	document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
 		const wrap = document.createElement('div');
 		wrap.className = 'code-block';
@@ -115,8 +126,23 @@ const changedShown = changed && new Date(`${changed}T00:00:00Z`).toLocaleDateStr
 			}
 			setTimeout(() => (b.textContent = 'Copy'), 1800);
 		});
-		bar.append(b);
+		const w = document.createElement('button');
+		w.className = 'copy wrap-toggle';
+		w.type = 'button';
+		w.textContent = 'Wrap';
+		w.setAttribute('aria-pressed', 'false');
+		w.addEventListener('click', () => {
+			wrapped = !wrapped;
+			try { localStorage.setItem('code-wrap', wrapped ? '1' : '0'); } catch { /* as above */ }
+			applyWrap();
+		});
+		const tools = document.createElement('div');
+		tools.className = 'code-tools';
+		tools.append(w, b);
+		bar.append(tools);
+		widths.observe(pre);
 	});
+	applyWrap();
 	document.querySelectorAll<HTMLElement>('.prose :is(h2, h3)[id]').forEach((h) => {
 		const a = document.createElement('a');
 		a.className = 'anchor';
