@@ -215,6 +215,8 @@ body.locked { overflow: hidden; }
 /* the theme's comment grey is too dark on this background */
 .prose pre code span[style*='6A737D' i] { color: #98a39c !important; }
 .prose .table-wrap, .prose table { display: block; max-width: 100%; overflow-x: auto; }
+/* a table is a block so a wide one scrolls sideways; its last column takes the room left, so the rows reach the border */
+.prose table :is(th, td):last-child { width: 100%; }
 .prose table { border-collapse: collapse; font-size: var(--text-sm); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .prose th, .prose td { padding: var(--space-3) var(--space-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-divider); }
 .prose th { background: var(--color-surface-2); font-family: var(--font-code); font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; }

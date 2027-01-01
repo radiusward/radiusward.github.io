@@ -30,6 +30,8 @@ export const GET: APIRoute = async ({ site }) => {
 		`- [Solutions](${base}/solutions/): what networks use radiusward for`,
 		`- [Wi-Fi, wired and VPN access](${base}/solutions/network-access/): 802.1X and VPN logins, VLANs by group, what has been tested`,
 		`- [Internet providers](${base}/solutions/internet-providers/): accounting for billing, address pools, limits, tested sizes`,
+		`- [Switches and routers](${base}/solutions/device-administration/): TACACS+ for network teams: logins from a directory, commands by group, a record of each command`,
+		`- [Tests of your product](${base}/solutions/product-tests/): for teams that build a NAS, a portal or a billing system: a real server inside JUnit tests`,
 		`- [Reliability](${base}/reliability/): what happens when a cluster member, a RADIUS server, the majority, a disk or a database fails`,
 		`- [Documentation](${base}/docs/): the documentation front page`,
 		'',

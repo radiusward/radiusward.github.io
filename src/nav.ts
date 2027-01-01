@@ -125,8 +125,8 @@ export const MENUS: Menu[] = [
 				items: [
 					{ label: 'Wi‑Fi, wired and VPN', href: '/solutions/network-access/', desc: 'Certificates or passwords, and a VLAN by group' },
 					{ label: 'Internet providers', href: '/solutions/internet-providers/', desc: 'Session records you can bill from' },
-					{ label: 'Switches and routers', href: '/product/tacacs/', desc: 'Who logs in to them, and what they may run' },
-					{ label: 'Tests of your product', href: '/product/embedded/', desc: 'A real RADIUS server inside JUnit' },
+					{ label: 'Switches and routers', href: '/solutions/device-administration/', desc: 'Who logs in to them, and what they may run' },
+					{ label: 'Tests of your product', href: '/solutions/product-tests/', desc: 'A real RADIUS server inside JUnit' },
 				],
 			},
 		],
@@ -204,7 +204,7 @@ export const MENUS: Menu[] = [
 /** The link lists of the footer. */
 export const FOOTER: { title: string; links: [string, string][] }[] = [
 	{ title: 'Product', links: [['Overview', '/product/'], ['Architecture', '/docs/concepts/architecture/'], ['TACACS+', '/product/tacacs/'], ['Admin Console', '/product/console/'], ['Java library', '/product/embedded/'], ['Is it a fit?', '/docs/start/fit/']] },
-	{ title: 'Solutions', links: [['Overview', '/solutions/'], ['Wi‑Fi, wired and VPN', '/solutions/network-access/'], ['Internet providers', '/solutions/internet-providers/']] },
+	{ title: 'Solutions', links: [['Overview', '/solutions/'], ['Wi‑Fi, wired and VPN', '/solutions/network-access/'], ['Internet providers', '/solutions/internet-providers/'], ['Switches and routers', '/solutions/device-administration/'], ['Tests of your product', '/solutions/product-tests/']] },
 	{ title: 'Learn', links: [['Docs', '/docs/'], ['Quickstart', '/docs/start/quickstart/'], ['Develop with it', '/docs/develop/overview/'], ['Security', '/docs/security/overview/']] },
 	{ title: 'Reliability', links: [['When something fails', '/reliability/'], ['Accounting contract', '/docs/reliability/accounting-contract/'], ['Failure behaviour', '/docs/reliability/failure-behaviour/'], ['Test reports ↗', `${REPORTS}/`]] },
 	{ title: 'Project', links: [['GitHub ↗', REPO], ['Releases ↗', `${REPO}/releases`], ['Roadmap', '/docs/community/roadmap/'], ['Contributing', '/docs/community/contributing/']] },
