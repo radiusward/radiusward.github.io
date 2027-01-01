@@ -131,15 +131,27 @@ const current = MENUS
   // phone and tablet: a full-height menu; the page behind does not scroll while it is open
   const button = document.querySelector<HTMLButtonElement>('[data-menu]')!;
   const menu = document.querySelector<HTMLElement>('[data-mobile]')!;
+  // the page behind the open menu is out of reach, for the keyboard as for a finger
+  const behind = document.querySelectorAll<HTMLElement>('main, body > footer');
   const toggle = (open: boolean) => {
     menu.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     document.body.classList.toggle('locked', open);
+    behind.forEach((el) => (el.inert = open));
   };
   button.addEventListener('click', () => toggle(menu.hidden));
   menu.querySelectorAll('[data-open-search]').forEach((b) => b.addEventListener('click', () => toggle(false)));
   menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => toggle(false)));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggle(false); shut(); } });
+  // Escape closes what is open and puts the focus back on the button that opened it
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const panel = items.find((li) => li.classList.contains('open') && li.contains(document.activeElement));
+    const wasOpen = !menu.hidden;
+    toggle(false);
+    shut();
+    if (wasOpen) button.focus();
+    else panel?.querySelector('button')?.focus();
+  });
   matchMedia('(min-width:1024px)').addEventListener('change', (e) => { if (e.matches) toggle(false); });
 </script>
 <style>

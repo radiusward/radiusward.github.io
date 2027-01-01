@@ -101,6 +101,8 @@ a:hover { color: var(--color-primary); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+/* where "Skip to content" lands: it takes the focus, and needs no frame around the whole page */
+main:focus, article:focus { outline: none; }
 h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.1; text-wrap: balance; }
 h1 { font-weight: 670; letter-spacing: -0.04em; }
 h2 { font-weight: 650; letter-spacing: -0.03em; }

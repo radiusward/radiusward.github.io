@@ -1,12 +1,18 @@
 ---
 // Copyright 2026 The radiusward Authors
 // SPDX-License-Identifier: Apache-2.0
-// A screenshot of the console, 2000 × 1250; a click opens it in full size.
+// A screenshot of the console, 2000 × 1250; a click opens it in full size. A phone, and a desktop screen of plain
+// density, take the 1200-wide copy beside it (scripts/small-screenshots.mjs), when that copy exists.
+import { existsSync } from 'node:fs';
 interface Props { src: string; alt: string; caption: string; }
 const { src, alt, caption } = Astro.props;
+const small = src.replace(/\.webp$/, '-1200.webp');
+const both = small !== src && existsSync(`public${small}`) ? `${small} 1200w, ${src} 2000w` : undefined;
+// on a screen up to 960 px the picture is as wide as the page less its margins; it never shows wider than 960 px
+const sizes = both && '(max-width: 60rem) calc(100vw - 2.5rem), 60rem';
 ---
 <figure class="shot">
-	<a href={src} target="_blank" rel="noopener"><img src={src} width="2000" height="1250" loading="lazy" alt={alt} /></a>
+	<a href={src} target="_blank" rel="noopener"><img src={src} srcset={both} sizes={sizes} width="2000" height="1250" loading="lazy" alt={alt} /></a>
 	<figcaption>{caption} Click to enlarge.</figcaption>
 </figure>
 <style>

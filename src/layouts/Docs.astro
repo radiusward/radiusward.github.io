@@ -36,6 +36,7 @@ const changedShown = changed && new Date(`${changed}T00:00:00Z`).toLocaleDateStr
 	metaTitle={metaTitle}
 	metaDescription={metaDescription}
 	section="docs"
+	skip="#content"
 	type="article"
 	noindex={draft}
 	jsonld={[
@@ -52,7 +53,7 @@ const changedShown = changed && new Date(`${changed}T00:00:00Z`).toLocaleDateStr
 	<div class="container docs-shell">
 		<DocsMenu slug={slug}><OnThisPage headings={headings} bar /></DocsMenu>
 
-		<article class="doc">
+		<article class="doc" id="content" tabindex="-1">
 			<div class="breadcrumbs" data-pagefind-ignore><a href="/docs/">Documentation</a><span>/</span><span>{current?.label ?? title}</span></div>
 			{current && <span class="eyebrow">{current.section}</span>}
 			<h1>{title}</h1>

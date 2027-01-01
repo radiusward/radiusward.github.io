@@ -5,6 +5,11 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/inter-tight';
 import '@fontsource-variable/jetbrains-mono';
+// after the packages: the arrows and other symbols the pages use, from a small file (scripts/symbol-fonts.py)
+import '../styles/symbol-fonts.css';
+// the two files every page needs, fetched with the page and not only once the style sheet has been read
+import bodyFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import headingFont from '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -24,8 +29,10 @@ interface Props {
 	type?: 'website' | 'article';
 	/** structured data (schema.org) for this page, besides the site-wide WebSite entry */
 	jsonld?: Record<string, unknown>[];
+	/** where "Skip to content" lands: the page's own text, past any side menu */
+	skip?: string;
 }
-const { title, description, metaTitle, metaDescription, section, noindex, type = 'website', jsonld = [] } = Astro.props;
+const { title, description, metaTitle, metaDescription, section, noindex, type = 'website', jsonld = [], skip = '#main' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const shown = metaTitle ?? title;
 const fullTitle = section === 'home' ? shown : `${shown} · radiusward`;
@@ -46,6 +53,8 @@ const structured = [
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{fullTitle}</title>
 		<meta name="description" content={summary} />
+		<link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
 		{!noindex && <link rel="canonical" href={canonical} />}
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
@@ -80,12 +89,24 @@ const structured = [
 		</script>
 	</head>
 	<body>
-		<a class="skip" href="#main">Skip to content</a>
+		<a class="skip" href={skip}>Skip to content</a>
 		<Header />
 		<main id="main" tabindex="-1" data-pagefind-body={noindex ? undefined : ''} data-pagefind-filter={noindex ? undefined : `section:${searchSection}`}>
 			<slot />
 		</main>
 		<Footer />
 		<Search />
+		<script>
+			// a table or a terminal wider than the page scrolls sideways: the keyboard can reach it then, and only then
+			const wide = [...document.querySelectorAll<HTMLElement>('.prose table, .terminal pre')];
+			const fit = () => wide.forEach((el) => {
+				if (el.scrollWidth > el.clientWidth + 1) el.tabIndex = 0;
+				else el.removeAttribute('tabindex');
+			});
+			if (wide.length > 0) {
+				const watch = new ResizeObserver(fit);
+				wide.forEach((el) => watch.observe(el));
+			}
+		</script>
 	</body>
 </html>

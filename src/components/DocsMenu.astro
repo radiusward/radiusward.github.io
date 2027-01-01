@@ -16,7 +16,7 @@ const { slug } = Astro.props;
 		<summary>Documentation menu</summary>
 		<div class="fold-panel">
 		<a class="version" href={RELEASE_URL} title={`${RELEASE.label} ${RELEASE.tag}, ${RELEASE.date}`}>{RELEASE.label} <span>{RELEASE.tag}</span></a>
-		<nav>
+		<nav aria-label="Documentation pages">
 			{DOCS_NAV.map((s) => (
 				<>
 					<div class="label">{s.label}</div>
