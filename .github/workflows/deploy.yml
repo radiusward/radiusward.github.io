@@ -1,6 +1,6 @@
 name: deploy
 
-# Builds the static site with Astro and publishes it to GitHub Pages (radiusward.io): on every push to main, daily
+# Builds the static site with Astro and publishes it to GitHub Pages (radiusward.com): on every push to main, daily
 # (so data read at build time — releases, benchmark results — stays current), and on demand. Pull requests only build.
 on:
   push:
