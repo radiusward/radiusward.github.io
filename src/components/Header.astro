@@ -3,9 +3,20 @@
 // SPDX-License-Identifier: Apache-2.0
 // The top bar: four menus, each a panel of links, then search, the theme and two actions. The links are in src/nav.ts.
 import { REPO } from '../consts';
-import { MENUS } from '../nav';
+import { MENUS, type Menu } from '../nav';
 const here = Astro.url.pathname;
 const id = (label: string) => `menu-${label.toLowerCase()}`;
+// Where a link leads. A menu that has pages of its own part of the site marks the entries that lead to another part
+// ("Docs" in the Product menu), so the reader knows before the click; a menu that only points elsewhere marks none.
+const part = (href: string) =>
+	href.startsWith('http') ? '' : href.startsWith('/docs/') ? 'Docs' : href.startsWith('/product/') ? 'Product'
+	: href.startsWith('/solutions/') ? 'Solutions' : href.startsWith('/reliability/') ? 'Reliability' : '';
+const elsewhere = (m: Menu, href: string) => {
+	const own = part(m.href);
+	const mixed = m.groups.some((g) => g.items.some((i) => part(i.href) === own));
+	const to = part(href);
+	return mixed && to && to !== own ? to : undefined;
+};
 // the current menu is the one with the longest path that contains this page
 const current = MENUS
 	.map((m) => ({ m, length: Math.max(0, ...m.match.filter((p) => here.startsWith(p)).map((p) => p.length)) }))
@@ -31,7 +42,7 @@ const current = MENUS
                 {m.groups.map((g) => (
                   <div>
                     <p class="gtitle">{g.title}</p>
-                    <ul>{g.items.map((i) => <li><a href={i.href}><span class="il">{i.label}</span><span class="id">{i.desc}</span></a></li>)}</ul>
+                    <ul>{g.items.map((i) => <li><a href={i.href}><span class="il">{i.label}{elsewhere(m, i.href) && <span class="to">{elsewhere(m, i.href)}</span>}</span><span class="id">{i.desc}</span></a></li>)}</ul>
                   </div>
                 ))}
               </div>
@@ -71,7 +82,7 @@ const current = MENUS
             {m.groups.map((g) => (
               <>
                 <p class="mg">{g.title}</p>
-                {g.items.map((i) => <a class="ml" href={i.href}>{i.label}</a>)}
+                {g.items.map((i) => <a class="ml" href={i.href}>{i.label}{elsewhere(m, i.href) && <span class="to">{elsewhere(m, i.href)}</span>}</a>)}
               </>
             ))}
           </div>
@@ -165,6 +176,7 @@ const current = MENUS
   .cols a:hover .il{color:var(--color-primary)}
   .il{font-weight:600;font-size:.93rem;display:flex;align-items:center;gap:.5rem}
   .id{font-size:.82rem;color:var(--color-text-faint);line-height:1.35;font-weight:400}
+  .to{padding:.08rem .4rem;border:1px solid var(--color-border);border-radius:.2rem;color:var(--color-text-faint);font:500 .62rem var(--font-code);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
   .mfoot{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 2rem;padding:.9rem 1.6rem;border-top:1px solid var(--color-border);background:var(--color-bg);border-radius:0 0 var(--radius-md) var(--radius-md);font-size:.9rem;font-weight:700}
   .mfoot a{display:inline-flex;align-items:center;gap:.5rem}
   .mfoot a:first-child{color:var(--color-primary)}

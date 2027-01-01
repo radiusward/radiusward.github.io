@@ -237,7 +237,12 @@ body.locked { overflow: hidden; }
 
 @media (max-width: 640px) { :root { --header-height: 60px; } }
 /* fingers need more room than a pointer */
-@media (pointer: coarse) { .copy { min-height: 40px; padding-inline: 0.9rem; } }
+@media (pointer: coarse) {
+	.copy { min-height: 40px; padding-inline: 0.9rem; }
+	/* links that stand alone in a row, on a touch screen of any width: breadcrumbs, "Edit this page", "more" rows */
+	.breadcrumbs, .links, .more-row { align-items: center; }
+	.breadcrumbs a, .links a, .more-row a, .version { display: inline-flex; align-items: center; min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
