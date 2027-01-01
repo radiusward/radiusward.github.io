@@ -1,0 +1,320 @@
+---
+title: "Moving from another RADIUS server"
+description: "Bring your users file, your radcheck tables, your NAS clients and your server certificate to radiusward, find what does not carry over before a device does, then move one access point, then the rest, with a way back at every step."
+metaTitle: "Migrating to radiusward from another server"
+metaDescription: "Move an existing RADIUS server to radiusward: reuse the users file and radcheck tables, convert NAS clients, test logins, then switch one access point first."
+source: "docs/configuration.md"
+---
+Most networks that look at radiusward already run a RADIUS server. This guide moves one over without a big day: the
+users, tables and certificates you have are read as they are, what does not carry over shows up before any device
+notices, and the old server keeps running until the last access point has moved. It uses the local stack of the
+[quickstart](/docs/start/quickstart/) in place of your production servers; every command was run against radiusward
+0.6.1.
+
+You need Docker and the server repository from the quickstart. Everything happens in its Compose directory:
+
+```bash
+cd radiusward-server/deploy/compose
+export RADIUSWARD_IMAGE=ghcr.io/radiusward/radiusward-server:0.6.1
+docker compose up -d --wait
+alias rad='docker compose run --rm tools'
+```
+
+## 1. What carries over
+
+| What you have | In radiusward |
+|---|---|
+| A users file | Read as it is: check items on the user's line, reply items below, the usual operators. `DEFAULT` entries, `Fall-Through` and groups are refused with their line number (step 3). |
+| `radcheck`, `radreply`, `radusergroup`, `radgroupcheck`, `radgroupreply` in PostgreSQL | Read as they are, with other table names if yours differ. radiusward only reads them. |
+| Stored passwords | Cleartext, NT hashes, SHA-crypt, MD5-crypt, yescrypt, bcrypt, PBKDF2, salted and unsalted MD5 and SHA, LM. Not argon2. |
+| Check items | `Auth-Type := Reject`, `Expiration`, `Login-Time`, `Simultaneous-Use`, `Pool-Name`, and comparisons with request attributes. Any other check item fails the login, with a warning in the log. |
+| Reply items | Checked against the dictionaries when they are read. A vendor of your own goes into `dictionary.d`. |
+| NAS clients | Written again as `nas.<name>.*` settings (step 5). |
+| The server certificate for PEAP and EAP-TLS | The same files; the key as unencrypted PKCS#8 (step 6). |
+| Policies written in the old server's language | Simple conditions become [rules](#if-the-old-server-had-policies); the rest stays outside radiusward. |
+| Reports that read `radacct` | Keep working: radiusward's PostgreSQL export has a `radacct` view (step 7). |
+
+## 2. Give the old configuration a place
+
+A separate directory keeps what comes from the old server apart from the stack's own files. A second Compose file
+mounts it into both RADIUS servers and adds its settings after theirs, so a key set here wins:
+
+```bash
+mkdir -p migration
+cat > migration.yaml <<'EOF'
+x-migration: &migration
+  command: ["server", "--config", "/etc/radiusward/server.properties", "--config", "/etc/radiusward/nas-clients.properties", "--config", "/etc/radiusward/migration/migration.properties"]
+  volumes: ["./config/server.properties:/etc/radiusward/server.properties:ro", "./config/nas-clients.properties:/etc/radiusward/nas-clients.properties:ro", "./config/users:/etc/radiusward/users:ro", "./migration:/etc/radiusward/migration:ro"]
+services:
+  server-a: *migration
+  server-b: *migration
+EOF
+```
+
+On hosts or Kubernetes it is the same: one more `--config` file, or more keys in the one you have.
+
+## 3. Bring the users file
+
+Copy your users file to `migration/users`. For this guide, a small one with what old files often hold:
+
+```bash
+cat > migration/users <<'EOF'
+# copied from the old server
+bob     Crypt-Password := "$1$Vq2fN7xA$W94Ic9LcjLwJsCMLmnf4P0"
+        Tunnel-Type = VLAN,
+        Tunnel-Medium-Type = IEEE-802,
+        Tunnel-Private-Group-Id = "120"
+
+carol   NT-Password := "6c1c7c880d336b546b8bfcaae8ea5116"
+        Session-Timeout = 28800
+
+erin    Cleartext-Password := "erin-pass", Huntgroup-Name == "lab"
+
+DEFAULT Auth-Type := Reject
+        Reply-Message = "Unknown user"
+EOF
+
+cat > migration/migration.properties <<'EOF'
+auth.stores = old
+auth.store.old.type = file
+auth.store.old.path = /etc/radiusward/migration/users
+auth.store.old.mschap = true
+EOF
+
+docker compose -f compose.yaml -f migration.yaml up -d --wait server-a
+```
+
+The server does not start, and says why:
+
+```bash
+docker compose logs server-a | grep -m1 'not supported'
+```
+
+```text
+server-a-1  | Exception in thread "main" io.radiusward.common.config.ConfigException: /etc/radiusward/migration/users: line 12: DEFAULT entries are not supported
+```
+
+A file is never read as something other than it says. What to do with each thing that is refused:
+
+- **`DEFAULT Auth-Type := Reject`**: delete it. A user radiusward does not know is rejected anyway.
+- **`DEFAULT` entries that give everyone something**, such as a session time for VPN logins: a
+  [rule](#if-the-old-server-had-policies), or a group in SQL.
+- **`Fall-Through` and groups**: groups live in `radusergroup` (step 4) or in the directory.
+
+Once the file starts, later edits are read within seconds; an edit with a mistake is logged with its line number, and
+the users from before stay in use.
+
+```bash
+sed -i.bak '/^DEFAULT/,$d' migration/users
+docker compose -f compose.yaml -f migration.yaml up -d --wait server-a server-b
+rad auth --server server-a:1812 --secret testing123 --user bob --password bob-pass
+rad auth --server server-a:1812 --secret testing123 --user carol --password carol-pass --method mschapv2
+```
+
+```text
+Received Access-Accept id=233 length=55
+  Tunnel-Type = VLAN
+  Tunnel-Medium-Type = IEEE-802
+  Tunnel-Private-Group-Id = "120"
+...
+Received Access-Accept id=236 length=179
+  Session-Timeout = 28800
+```
+
+Bob's MD5-crypt hash and Carol's NT hash work as they were stored, with their reply items. `mschap = true` lets
+MS-CHAP, and so PEAP, use a `Cleartext-Password` too; an NT hash needs no such setting.
+
+Erin is rejected, and the server names the check item it cannot use:
+
+```bash
+rad auth --server server-a:1812 --secret testing123 --user erin --password erin-pass | grep Received
+docker compose logs server-a | grep 'check item'
+```
+
+```text
+Received Access-Reject id=165 length=38
+server-a-1  | ... WARN  [access-worker-3] StoreAccessHandler - check item Huntgroup-Name cannot be compared (unknown or vendor-specific): the condition fails
+```
+
+A huntgroup is a name for some NAS addresses; compare the address itself instead. The servers notice a changed file
+on their own, but Docker on a Mac or Windows shows them the change late; a reload reads it at once:
+
+```bash
+sed -i.bak 's/Huntgroup-Name == "lab"/NAS-IP-Address == 127.0.0.1/' migration/users
+sleep 3
+docker kill -s HUP radiusward-server-a-1 radiusward-server-b-1
+rad auth --server server-a:1812 --secret testing123 --user erin --password erin-pass | grep Received
+```
+
+```text
+Received Access-Accept id=165 length=38
+```
+
+<Callout type="note" title="Find them all before a device does">
+Before you start, list the check items your users file uses, with how often, and look for any outside the table in
+step 1: `grep -E '^[^#[:space:]]' users | grep -oE '[A-Za-z][A-Za-z0-9-]* *(==|!=|=~|!~|<=|>=|:=|<|>)' | grep -oE '^[A-Za-z0-9-]+' | sort | uniq -c`
+</Callout>
+
+## 4. Bring the radcheck tables
+
+If your users are in SQL, point a store at the same database. Here the tables are made in the stack's PostgreSQL, with
+one user in a group that gives a VLAN; yours already exist:
+
+```bash
+H=$(openssl passwd -6 -salt 9sQ2cVmX frank-pass)
+docker compose exec -T postgres psql -q -U radiusward radius <<EOF
+CREATE TABLE radcheck (id serial PRIMARY KEY, username text NOT NULL, attribute text NOT NULL, op varchar(2) NOT NULL DEFAULT '==', value text NOT NULL);
+CREATE TABLE radreply (LIKE radcheck INCLUDING ALL);
+CREATE TABLE radusergroup (id serial PRIMARY KEY, username text NOT NULL, groupname text NOT NULL, priority integer NOT NULL DEFAULT 1);
+CREATE TABLE radgroupcheck (id serial PRIMARY KEY, groupname text NOT NULL, attribute text NOT NULL, op varchar(2) NOT NULL DEFAULT '==', value text NOT NULL);
+CREATE TABLE radgroupreply (LIKE radgroupcheck INCLUDING ALL);
+INSERT INTO radcheck (username, attribute, op, value) VALUES ('frank', 'Crypt-Password', ':=', '$H');
+INSERT INTO radusergroup (username, groupname) VALUES ('frank', 'staff');
+INSERT INTO radgroupreply (groupname, attribute, op, value) VALUES
+  ('staff', 'Tunnel-Type', ':=', 'VLAN'), ('staff', 'Tunnel-Medium-Type', ':=', 'IEEE-802'), ('staff', 'Tunnel-Private-Group-Id', ':=', '130');
+EOF
+
+cat >> migration/migration.properties <<'EOF'
+auth.stores = old, db
+auth.store.db.type = sql
+auth.store.db.url = jdbc:postgresql://172.28.0.40:5432/radius
+auth.store.db.user = radiusward
+auth.store.db.password = radiusward
+EOF
+docker kill -s HUP radiusward-server-a-1 radiusward-server-b-1
+rad auth --server server-a:1812 --secret testing123 --user frank --password frank-pass
+```
+
+```text
+Received Access-Accept id=11 length=55
+  Tunnel-Type = VLAN
+  Tunnel-Medium-Type = IEEE-802
+  Tunnel-Private-Group-Id = "130"
+```
+
+The users file changes on its own; settings such as a new store change with `SIGHUP`, without a restart. The stores
+are asked in the order of `auth.stores`: the first one that knows the user decides. Give radiusward a database user
+that may only read these tables, and its password with `${env:DB_PASSWORD}` rather than in the file. If your tables
+have other names, set `auth.store.db.table.radcheck = legacy.users_check` and so on. Tables in another database than
+PostgreSQL are copied into PostgreSQL first.
+
+## 5. Add the NAS clients
+
+Each client of the old server becomes a NAS entry. A client named `office-switch` at `192.0.2.10` with its secret and
+type:
+
+```bash
+cat >> migration/migration.properties <<'EOF'
+nas.office-switch.address = 192.0.2.10
+nas.office-switch.secret = change-me-office
+nas.office-switch.vendor = cisco
+EOF
+docker kill -s HUP radiusward-server-a-1 radiusward-server-b-1
+docker logs radiusward-server-a-1 2>&1 | grep 'NAS entries added'
+```
+
+```text
+... ServerReload - configuration reloaded: NAS entries: 2 (were 1), virtual servers: 1 (were 1), stores: old, db; NAS entries added: office-switch
+```
+
+| Old client setting | NAS entry |
+|---|---|
+| the client's name | `nas.<name>`: the name used in logs, metrics and the console |
+| `ipaddr`, or an address and netmask | `address`: an address or a CIDR range |
+| `secret` | `secret`, best as `${env:OFFICE_SECRET}` |
+| `nastype` | `vendor`: it also decides which vendor attributes an Access-Accept carries |
+| `require_message_authenticator` | `access.message-authenticator` |
+
+**Message-Authenticator is required on Access-Requests by default** (BlastRADIUS, CVE-2024-3596). A device that
+does not send one gets no answer at all, as if it were not there. Most current firmware sends it; for an old device
+that cannot, set `nas.<name>.access.message-authenticator = optional` on its entry alone. Many access points behind one
+address need `identity` so their sessions stay apart: see [Docker](/docs/deployment/docker/) and the server's
+configuration reference.
+
+## 6. Bring the server certificate
+
+PEAP and EAP-TLS use the same certificate and CA files as before. The key must be unencrypted PKCS#8; an old-style
+`BEGIN RSA PRIVATE KEY` file is refused with the command that converts it:
+
+```text
+ServerMain - configuration not reloaded, the running one stays: auth.eap.tls.key: /etc/radiusward/migration/old-server.key needs an unencrypted PKCS#8 key (BEGIN PRIVATE KEY); convert with: openssl pkcs8 -topk8 -nocrypt -in key.pem
+```
+
+```bash
+openssl pkcs8 -topk8 -nocrypt -in old-server.key -out server.key   # add -passin file:pass.txt if it had a passphrase
+```
+
+Keep the same certificate: devices that trust it today keep trusting it, and nobody has to accept a new one. The EAP
+settings are in [EAP-TLS with your own CA](/docs/guides/eap-tls-own-ca/#5-turn-on-eap-tls).
+
+## 7. Check the accounting
+
+radiusward answers an Accounting-Request once two cluster members have stored it, and exports it to PostgreSQL. A
+`radacct` view has the columns reports and billing scripts already read:
+
+```bash
+rad acct --server server-a:1813 --secret testing123 --status start --session-id m1 --user frank
+sleep 3     # the export follows the commit
+docker compose exec -T postgres psql -U radiusward radius \
+  -c "select username, acctsessionid, acctstarttime, acctstoptime from radacct where username = 'frank';"
+```
+
+```text
+ username | acctsessionid |     acctstarttime      | acctstoptime
+----------+---------------+------------------------+--------------
+ frank    | m1            | 2027-01-01 11:35:38+00 |
+(1 row)
+```
+
+## 8. Move one access point
+
+Send the same logins to both servers before any device does: a handful of real users, each with the old server's test
+client and with `rad auth`. The answer and its reply attributes should be the same. Then move one device:
+
+1. **Pick a test SSID, or one access point in a room you can reach.** Set radiusward's RADIUS servers as its
+   authentication servers, both of them, the old one removed from that device only.
+2. **Move accounting with authentication.** A device that sends its accounting to both servers splits the session
+   records between two systems.
+3. **Watch the reasons.** Every refusal is counted with its reason, the same reasons the
+   [console](/docs/operate/console/) shows with advice:
+
+   ```bash
+   curl -s http://127.0.0.1:9190/metrics | grep 'access_rejects_total{'
+   ```
+
+   ```text
+   radiusward_server_access_rejects_total{server="1",cause="a check item of the user does not hold (Expiration or a comparison)"} 1
+   ```
+
+   Here it is Erin's login from step 3. On a real device, "user not in any store" for someone who could log in
+   before means a store is missing, and a check item that does not hold means step 3 is not finished.
+4. **Then the rest**, a floor or a site at a time, at a quiet hour.
+
+## The way back
+
+The old server is never changed in this guide, so going back is one setting on a device: its RADIUS servers. Keep the
+old server running, untouched, until the last device has moved and a billing period has closed. Sessions that started
+on radiusward meanwhile are in its `radacct` view; copy them if a report needs them in one place.
+
+## If the old server had policies
+
+radiusward has a small rules file instead of a policy language. It runs on every Access-Accept: conditions on the
+request and the user's groups, then reply attributes to set, add or remove, or a reject. A `DEFAULT` entry that gave
+VPN logins a session time becomes:
+
+```text
+if NAS-Port-Type == Virtual {
+    reply Session-Timeout := 28800
+}
+```
+
+with `auth.rules = /etc/radiusward/migration/rules` in the settings. Anything that needs loops, database calls or
+other programs stays outside: the [Java API](/docs/develop/plugins/) takes your own identity store or verifier
+instead.
+
+## Clean up
+
+```bash
+docker compose -f compose.yaml -f migration.yaml down -v
+rm -r migration migration.yaml
+```
