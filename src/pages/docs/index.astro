@@ -161,6 +161,11 @@ const reads = [
 	.grid a:hover strong { color: var(--color-primary); }
 	.grid span { color: var(--color-text-muted); font-size: var(--text-sm); }
 	@media (max-width: 1199px) { .group { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } }
+	/* a touch screen of any width: room for a finger on each of the reading links */
+	@media (pointer: coarse) {
+		.ways ol a { display: inline-block; padding-block: 0.65rem; }
+		.ways li + li { margin-top: 0; }
+	}
 	@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: 0; } }
 	@media (max-width: 760px) {
 		.ways { grid-template-columns: 1fr; }

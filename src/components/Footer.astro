@@ -52,6 +52,7 @@ import { FOOTER } from '../nav';
   /* padding on a link inside a sentence gives a finger more to hit without moving the lines */
   .legal a{padding-block:.75rem;text-decoration:underline;text-underline-offset:.2em}
   .legal{color:var(--color-text-faint);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--color-border);font-size:.82rem}
+  @media (pointer:coarse){li a{min-height:42px}}
   @media (max-width:900px){.top{grid-template-columns:1fr;gap:2rem}}
   @media (max-width:640px){
     footer{padding-block:2.5rem 1.5rem}
