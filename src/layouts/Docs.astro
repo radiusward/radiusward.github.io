@@ -40,7 +40,11 @@ const changedShown = changed && new Date(`${changed}T00:00:00Z`).toLocaleDateStr
 	type="article"
 	noindex={draft}
 	jsonld={[
-		{ '@type': 'TechArticle', headline: title, description, url: new URL(`/docs/${slug}/`, Astro.site).toString(), ...(changed ? { dateModified: changed } : {}), inLanguage: 'en', isPartOf: { '@type': 'WebSite', name: 'radiusward' }, license: 'https://creativecommons.org/licenses/by/4.0/' },
+		{ '@type': 'TechArticle', headline: title, description, url: new URL(`/docs/${slug}/`, Astro.site).toString(), ...(changed ? { dateModified: changed } : {}), inLanguage: 'en', isPartOf: { '@type': 'WebSite', name: 'radiusward' }, license: 'https://creativecommons.org/licenses/by/4.0/',
+			// who wrote it and a picture: what a search engine asks of an article before it shows one with more than a title
+			image: new URL('/og.png', Astro.site).toString(),
+			author: { '@type': 'Organization', name: 'The radiusward Authors', url: 'https://github.com/radiusward' },
+			publisher: { '@type': 'Organization', name: 'radiusward', url: new URL('/', Astro.site).toString() } },
 		{
 			'@type': 'BreadcrumbList',
 			itemListElement: [
